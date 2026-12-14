@@ -1,6 +1,58 @@
 # Start here — next session
 
-**Last session:** 2026-08-30 (later still) — **the wedge recurred, and it
+**Last session:** 2026-12-14 — **toolchain moved to GCC 16.2, boot-wedge soak
+restarted from zero.** No source changes. Branch `fix/boot-wedge-diagnostics`,
+still **not merged.**
+
+> ## The soak starts over, on a different compiler
+>
+> Homebrew replaced ARM GNU Toolchain 15.3.rel1 with **16.2.rel1**. The
+> developer has not seen the wedge again since the 2026-08-30 occurrence, and
+> chose to upgrade and restart rather than reinstall 15.3.
+>
+> **Do not count quiet time on the 15.3 build towards this soak, and do not
+> read a quiet 16.2 soak as a fix.** The compiler changes code layout and
+> timing, and the root cause is still unattributed.
+>
+> - **Pico 1 soak started 2026-12-14**, build id `1320862`, flashed and verified
+>   over USB. First boot clean: no wedge line, PSRAM bulk OK, SD apps found,
+>   `stack: peak 1732 of 4096` at idle -- the same idle figure the previous
+>   firmware reported just before the flash. **Pico 2 not flashed yet.**
+> - `boot: watchdog_caused_reboot=1` on that first boot is expected: picotool
+>   reboots through the watchdog. It should read 0 after a real power cycle.
+> - **2026-12-14, trigger exercised about 5 times on the Pico 1** (off shortly
+>   after on, short gap, on again): developer reports nothing abnormal, no
+>   wedge banner. **The D101 backlight change is now confirmed by eye** --
+>   backlight, then the usual brief screen noise, then the home screen.
+> - The trigger to exercise on purpose is the known one: **power off shortly
+>   after power on**, then back on after only a short gap.
+> - The 15.3 binaries are kept in `build/archive/2026-08-30-gcc15.3/`
+>   (gitignored, with ELFs and checksums). `build-all.sh --clean` deletes all
+>   of `build/`, archive included.
+>
+> ## Measured, 15.3 -> 16.2
+>
+> Static SRAM: Pico 1 246,864 -> **247,152** (+288, nearly all TinyUSB's
+> RAM-resident buffer copies); Pico 2 499,432 -> **499,368**. Host suites pass,
+> 31 doc images match. **Not re-measured on hardware:** stack high-water
+> under load (1,836 of 4,096 was the 15.3 figure), float behaviour, timing.
+>
+> ## Open from this session
+>
+> - `lint.sh` fails under LLVM 23: 135 findings, 104 of them from
+>   `bugprone-signed-bitwise` and `readability-trailing-comma`. CI does not run
+>   clang-tidy.
+> - CI installs an unpinned distro compiler (13.2.rel1 as of 2026-09-16), so it
+>   does not build with the version tested locally.
+> - **Low-priority polish: brief random noise on the panel at power-on.**
+>   Harmless (developer's call). Likely the panel's uninitialised memory:
+>   `platform::init()` lights the backlight right after `display().init()`,
+>   with no clear seen in between. The candidate fix is to clear before
+>   lighting. **Wait until the soak ends** -- it changes bring-up timing.
+
+---
+
+**Previous session:** 2026-08-30 (later still) — **the wedge recurred, and it
 localized the fault to before the watchdog was armed.** D101 amended and the
 ordering corrected; still **soaking, deliberately not merged.** Branch
 `fix/boot-wedge-diagnostics`.

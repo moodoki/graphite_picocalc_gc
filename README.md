@@ -102,7 +102,7 @@ git clone -b 2.2.0 --recurse-submodules https://github.com/raspberrypi/pico-sdk.
 # 3. Environment (the toolchain path carries its version — check yours with
 #    ls -d /Applications/ArmGNUToolchain/*/arm-none-eabi | sort -V | tail -1)
 export PICO_SDK_PATH="$PWD/pico-sdk"
-export PICO_TOOLCHAIN_PATH="/Applications/ArmGNUToolchain/15.3.rel1/arm-none-eabi"
+export PICO_TOOLCHAIN_PATH="/Applications/ArmGNUToolchain/16.2.rel1/arm-none-eabi"
 
 # 4. Build → build/pico{,2}/picocalc_graphcalc.uf2
 ./scripts/build-all.sh

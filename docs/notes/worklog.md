@@ -305,6 +305,27 @@ Still to verify on hardware:
 
 ---
 
+## 2026-12-14 — toolchain to GCC 16.2, boot-wedge soak restarted
+
+No source changes. Homebrew had replaced ARM GNU Toolchain 15.3.rel1 with
+16.2.rel1, which left both build directories pointing at a compiler that no
+longer existed. Both boards build from scratch on 16.2; host suites pass and
+all 31 doc images match. Static SRAM +288 bytes on the Pico 1, -64 on the
+Pico 2.
+
+Staying on 15.3 for the soak was considered and declined: the wedge had not
+been seen again, so the developer chose to upgrade and start the soak over.
+Quiet time on 15.3 does not carry across.
+
+Pico 1 flashed with `1320862` and verified over USB. The known trigger (off
+shortly after on, short gap, on again) was exercised about five times with no
+wedge; the last boot read `watchdog_caused_reboot=0`. The D101 backlight change
+is confirmed by eye. Pico 2 not flashed.
+
+Left open: `lint.sh` fails under LLVM 23, CI builds with an unpinned compiler,
+and the power-on screen noise is logged as low-priority polish. Details in
+`next-session.md`.
+
 ## 2026-08-30 (later still) — the wedge recurred, and the instrumentation was watching the wrong side of one line
 
 **Second occurrence, with a new trigger: powered off shortly after power on.**
