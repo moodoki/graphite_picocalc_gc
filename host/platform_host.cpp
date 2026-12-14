@@ -22,6 +22,19 @@
 #include "platform/storage.hpp"
 #include "platform/system.hpp"
 
+namespace host {
+
+namespace {
+// -1 is the interface's own "unavailable"; see read_battery_info() below.
+int g_battery_percent = -1;
+}  // namespace
+
+void set_battery_percent(int percent) {
+    g_battery_percent = percent;
+}
+
+}  // namespace host
+
 namespace platform {
 
 // ---- system ----
@@ -43,7 +56,13 @@ BatteryInfo read_battery_info() {
     // the no-battery case rather than an invented percentage. A desktop
     // reporting a plausible-looking charge would be a small lie in the
     // one place a screenshot is meant to be evidence.
-    return BatteryInfo{};
+    //
+    // --battery overrides it, explicitly and per run. "--" is the NARROWEST
+    // thing the bar ever shows there, so without it every title was tested
+    // with up to 16 px more room than a board gives it.
+    BatteryInfo info;
+    info.percent = host::g_battery_percent;
+    return info;
 }
 
 BatteryInfo battery_status() {

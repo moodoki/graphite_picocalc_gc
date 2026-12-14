@@ -15,6 +15,15 @@ until the images are regenerated — which is the point. The alternative is
 the state issue [#33](https://github.com/moodoki/graphite_picocalc_gc/issues/33)
 was opened about: screenshots that look authoritative and are quietly wrong.
 
+CI also checks the same images against a second build that draws in the
+Pico 1's 8-row strips. To run that locally:
+
+```sh
+cmake -B build/host-strips -S host -DGRAPHITE_HOST_STRIPS=ON
+cmake --build build/host-strips
+python3 scripts/gen-doc-images.py --check --strips
+```
+
 ## What these are, and what they are not
 
 These come from the **host build**, a development instrument rather than a

@@ -23,6 +23,9 @@ depending on Pillow would put a package between CI and a docs image.
 Usage:
     python3 scripts/gen-doc-images.py            # write the images
     python3 scripts/gen-doc-images.py --check    # fail if any would change
+    python3 scripts/gen-doc-images.py --check --strips
+                                                 # same, drawn in the Pico 1's
+                                                 # strips (build/host-strips)
 """
 
 from __future__ import annotations
@@ -38,6 +41,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOT = ROOT / "build" / "host" / "graphite-shot"
+# The same renderer configured with -DGRAPHITE_HOST_STRIPS=ON.
+SHOT_STRIPS = ROOT / "build" / "host-strips" / "graphite-shot"
 OUT_DIR = ROOT / "docs-site" / "images"
 SCRIPT_DIR = OUT_DIR / "scripts"
 FIXTURE = ROOT / "build" / "host" / "doc-fixture"
@@ -255,6 +260,29 @@ IMAGES: list[dict] = [
         "keys": "files-deep.keys",
         "args": ["--unhealthy", "sd,psram"],
     },
+
+    # -- long names, with the battery at its widest --
+    #
+    # Every image above shows "--" for the battery, which is the narrowest
+    # it gets. A board at 100% leaves a title two characters less.
+    {
+        "name": "chrome-files-deep-battery",
+        "caption": "The deep-directory title beside a full battery reading.",
+        "keys": "files-deep.keys",
+        "args": ["--battery", "100"],
+    },
+    {
+        "name": "chrome-files-long-name",
+        "caption": "A long filename stops short of the size column (#73).",
+        "keys": "files-long-name.keys",
+        "args": ["--battery", "100"],
+    },
+    {
+        "name": "chrome-editor-long-name",
+        "caption": "A modified file with a long name still shows its * (#74).",
+        "keys": "editor-long-name.keys",
+        "args": ["--battery", "100"],
+    },
 ]
 
 # Files placed in the fixture storage root, so any screen showing the card
@@ -262,6 +290,9 @@ IMAGES: list[dict] = [
 FIXTURE_FILES: dict[str, str] = {
     "readme.txt": "GraphCalc documentation fixture.\n",
     "notes/todo.txt": "buy milk\n",
+    # Longer than both the file list's name column and the editor's title
+    # (#73, #74). In a subfolder so the root listing's images do not move.
+    "notes/monthly-budget-and-mortgage-calculator.py": "print(1)\n",
     # A tier-2 SD app, so the launcher has a row that is not built in.
     # Its name is the longest SdAppManifest::name holds (char[24]), which
     # is also the shape of #61 -- but the image that DEMONSTRATES #61 is
@@ -341,8 +372,8 @@ def build_fixture() -> None:
     FIXTURE.mkdir(parents=True, exist_ok=True)
 
 
-def render(entry: dict, ppm_path: Path) -> None:
-    argv = [str(SHOT)]
+def render(entry: dict, ppm_path: Path, shot: Path, mode: str) -> None:
+    argv = [str(shot)]
     for line in entry.get("eval", []):
         argv += ["--eval", line]
     if "key" in entry:
@@ -371,6 +402,10 @@ def render(entry: dict, ppm_path: Path) -> None:
     if result.returncode != 0:
         sys.stderr.write(result.stdout + result.stderr)
         raise SystemExit(f"gen-doc-images: {entry['name']} failed")
+    # The two modes draw identical pixels, so a binary built the wrong way
+    # would pass --strips while testing nothing. Make it say which it is.
+    if f"render={mode})" not in result.stdout:
+        raise SystemExit(f"gen-doc-images: {shot} is not a render={mode} build")
 
 
 def main() -> int:
@@ -380,12 +415,24 @@ def main() -> int:
         action="store_true",
         help="regenerate into memory and fail if any committed image differs",
     )
+    parser.add_argument(
+        "--strips",
+        action="store_true",
+        help="with --check: use the strip-mode renderer, which draws like a Pico 1",
+    )
     args = parser.parse_args()
+    if args.strips and not args.check:
+        parser.error("--strips only makes sense with --check")
 
-    if not SHOT.exists():
+    shot = SHOT_STRIPS if args.strips else SHOT
+    mode = "strips" if args.strips else "full"
+    if not shot.exists():
+        build_dir = shot.parent.relative_to(ROOT)
+        option = " -DGRAPHITE_HOST_STRIPS=ON" if args.strips else ""
         sys.stderr.write(
-            f"gen-doc-images: {SHOT} not found.\n"
-            "  Build it first: cmake -B build/host -S host && cmake --build build/host\n"
+            f"gen-doc-images: {shot} not found.\n"
+            f"  Build it first: cmake -B {build_dir} -S host{option}"
+            f" && cmake --build {build_dir}\n"
         )
         return 1
 
@@ -396,7 +443,7 @@ def main() -> int:
     stale: list[str] = []
     for entry in IMAGES:
         build_fixture()
-        render(entry, tmp_ppm)
+        render(entry, tmp_ppm, shot, mode)
         width, height, rgb = read_ppm(tmp_ppm)
         target = OUT_DIR / f"{entry['name']}.png"
 
@@ -419,7 +466,7 @@ def main() -> int:
                 + "Regenerate with: python3 scripts/gen-doc-images.py\n"
             )
             return 1
-        print(f"gen-doc-images: {len(IMAGES)} images match.")
+        print(f"gen-doc-images: {len(IMAGES)} images match (render={mode}).")
     return 0
 
 

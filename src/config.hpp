@@ -24,7 +24,13 @@ constexpr int kScreenHeight = 320;
 #if defined(PICOCALC_PICO2) || defined(PICOCALC_HOST)
 // Pico 2 has 520 KB SRAM and a hardware FPU.
 // Comfortable headroom — full SRAM framebuffer is fine.
+#if defined(PICOCALC_HOST_STRIPS)
+// Host only: draw the way the Pico 1 does, so a fault that appears only at a
+// strip boundary can be seen off the board (host/CMakeLists.txt).
+constexpr bool kUseFullFramebuffer = false;
+#else
 constexpr bool kUseFullFramebuffer = true;
+#endif
 // (CAS ExprPool overlays the shared math scratch kCompute region — see
 // src/math/cas/expr.cpp and math::scratch — so no dedicated pool constant.)
 constexpr size_t kPythonHeapSize = 96 * 1024;
