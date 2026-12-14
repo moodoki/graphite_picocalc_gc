@@ -566,14 +566,19 @@ void FileBrowserScreen::render(gfx::Framebuffer& fb) {
             // the names are already indented past.
             font.draw_string(fb, 0, y, ">", kGrayLine);
         }
-        font.draw_string(fb, 8, y, entries_[i].name,
-                         armed ? kGrayLine : color_for(classify(entries_[i])));
+        // Right column first: it is what the name has to fit beside. Drawn
+        // at full length, a long name ran straight through the size (#73).
         if (entries_[i].is_dir) {
             std::snprintf(line, sizeof(line), "[DIR]");
         } else {
             format_size(entries_[i].size, line, sizeof(line));
         }
-        font.draw_string(fb, platform::kScreenW - font.text_width(line) - 8, y, line, kGrayLine);
+        const int size_x = platform::kScreenW - font.text_width(line) - 8;
+        font.draw_string(fb, size_x, y, line, kGrayLine);
+
+        char shown[sizeof(entries_[i].name)];
+        gfx::fit_text(font, entries_[i].name, size_x - 8 - 8, shown, sizeof(shown));
+        font.draw_string(fb, 8, y, shown, armed ? kGrayLine : color_for(classify(entries_[i])));
     }
 
     const int bar_y = platform::kScreenH - ui::kSoftkeyBarH;
