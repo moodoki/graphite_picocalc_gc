@@ -62,7 +62,7 @@ otherwise.
 |---|---|
 | `--shot <file.ppm>` | Render one frame and exit. Required. |
 | `--eval <line>` | Submit a line to the home screen first, as the firmware's serial injection does. Repeatable. |
-| `--key <name>` | Queue one key: a name from `platform::key_names` (`up`, `enter`, `esc`, `f1`…) or a single character. Repeatable. |
+| `--key <name>` | Queue one key: a name from `platform::key_names` (`up`, `enter`, `esc`, `f1`…) or a single character, optionally after `alt+`. `alt+p` saves a screenshot under the storage root. Repeatable. |
 | `--keyscript <file>` | Replay a file of key names. Whitespace-separated, `#` comments to end of line. |
 | `--run <script.py>` | Run a Python file through the same `exec_file()` the program screen uses for an SD app. |
 | `--unhealthy <list>` | Show SD and/or PSRAM as down: `sd`, `psram` or `sd,psram`. |

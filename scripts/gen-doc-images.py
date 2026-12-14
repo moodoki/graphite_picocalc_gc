@@ -26,6 +26,9 @@ Usage:
     python3 scripts/gen-doc-images.py --check --strips
                                                  # same, drawn in the Pico 1's
                                                  # strips (build/host-strips)
+    python3 scripts/gen-doc-images.py --check --screenshots
+                                                 # press Alt+P on every screen
+                                                 # and compare the saved PNG
 """
 
 from __future__ import annotations
@@ -72,6 +75,12 @@ IMAGES: list[dict] = [
         "name": "files-softkeys",
         "caption": "The file manager. Its softkey labels fit since #52 -- MKDR, not MKDIR.",
         "keys": "files-softkeys.keys",
+    },
+
+    {
+        "name": "screenshot-saved",
+        "caption": "Alt+P saves the screen; the status bar names the file.",
+        "key": "alt+p",
     },
 
     # ---- The chrome sweep (6.4.8) ----
@@ -361,6 +370,51 @@ def read_ppm(path: Path) -> tuple[int, int, bytes]:
     return width, height, rest
 
 
+def read_png_rgb(path: Path) -> bytes:
+    """Decode an 8-bit RGB PNG to raw pixels, verifying every checksum.
+
+    For the calculator's own screenshots, whose encoder this must not share
+    anything with; zlib checks the compressed stream.
+    """
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path}: not a PNG")
+    pos, width, height, idat, last = 8, 0, 0, b"", b""
+    while pos < len(data):
+        (length,) = struct.unpack_from(">I", data, pos)
+        last = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        (crc,) = struct.unpack_from(">I", data, pos + 8 + length)
+        if crc != binascii.crc32(last + body) & 0xFFFFFFFF:
+            raise ValueError(f"{path}: bad CRC in {last!r}")
+        if last == b"IHDR":
+            width, height, depth, colour = struct.unpack_from(">IIBB", body)
+            if (depth, colour) != (8, 2):
+                raise ValueError(f"{path}: not 8-bit RGB")
+        elif last == b"IDAT":
+            idat += body
+        pos += 12 + length
+    if last != b"IEND":
+        raise ValueError(f"{path}: truncated")
+
+    raw = zlib.decompress(idat)
+    stride = width * 3
+    if len(raw) != (stride + 1) * height:
+        raise ValueError(f"{path}: {len(raw)} bytes of rows")
+    out = bytearray()
+    above = bytes(stride)
+    for y in range(height):
+        start = y * (stride + 1)
+        row = raw[start + 1:start + 1 + stride]
+        if raw[start] == 2:  # Up
+            row = bytes((a + b) & 0xFF for a, b in zip(row, above))
+        elif raw[start] != 0:
+            raise ValueError(f"{path}: unexpected row filter {raw[start]}")
+        out += row
+        above = row
+    return bytes(out)
+
+
 def build_fixture() -> None:
     """A storage root with fixed contents, rebuilt before EVERY image.
 
@@ -383,7 +437,9 @@ def build_fixture() -> None:
     FIXTURE.mkdir(parents=True, exist_ok=True)
 
 
-def render(entry: dict, ppm_path: Path, shot: Path, mode: str) -> None:
+def render(
+    entry: dict, ppm_path: Path, shot: Path, mode: str, screenshot: bool = False
+) -> None:
     argv = [str(shot)]
     for line in entry.get("eval", []):
         argv += ["--eval", line]
@@ -397,6 +453,8 @@ def render(entry: dict, ppm_path: Path, shot: Path, mode: str) -> None:
     # the only user so far (6.4.8). Deliberately raw argv rather than a
     # per-flag key, so a lever added to graphite-shot needs no change here.
     argv += entry.get("args", [])
+    if screenshot:
+        argv += ["--key", "alt+p"]
     argv += ["--shot", str(ppm_path)]
 
     result = subprocess.run(
@@ -434,9 +492,16 @@ def main() -> int:
         action="store_true",
         help="with --check: use the strip-mode renderer, which draws like a Pico 1",
     )
+    parser.add_argument(
+        "--screenshots",
+        action="store_true",
+        help="with --check: compare the PNG that Alt+P saves on each screen",
+    )
     args = parser.parse_args()
     if args.strips and not args.check:
         parser.error("--strips only makes sense with --check")
+    if args.screenshots and not args.check:
+        parser.error("--screenshots only makes sense with --check")
 
     shot = SHOT_STRIPS if args.strips else SHOT
     mode = "strips" if args.strips else "full"
@@ -457,6 +522,19 @@ def main() -> int:
     stale: list[str] = []
     for entry in IMAGES:
         build_fixture()
+        if args.screenshots:
+            # The message a screenshot leaves behind is not in the picture.
+            # An image that IS that message has a shot saved already.
+            number = 2 if entry["name"] == "screenshot-saved" else 1
+            render(entry, tmp_ppm, shot, mode, screenshot=True)
+            saved = FIXTURE / "screenshots" / f"shot{number:04d}.png"
+            if number == 1:
+                target = OUT_DIR / f"{entry['name']}.png"
+            else:
+                target = OUT_DIR / "home.png"
+            if not saved.exists() or read_png_rgb(saved) != read_png_rgb(target):
+                stale.append(entry["name"])
+            continue
         render(entry, tmp_ppm, shot, mode)
         width, height, rgb = read_ppm(tmp_ppm)
         target = OUT_DIR / f"{entry['name']}.png"
@@ -473,6 +551,12 @@ def main() -> int:
         print(f"  {target.relative_to(ROOT)}  ({width}x{height})")
 
     if args.check:
+        if stale and args.screenshots:
+            sys.stderr.write(
+                "gen-doc-images: Alt+P saved something other than the screen on:\n"
+                + "".join(f"  {n}\n" for n in stale)
+            )
+            return 1
         if stale:
             sys.stderr.write(
                 "gen-doc-images: these images no longer match the firmware:\n"
@@ -480,7 +564,8 @@ def main() -> int:
                 + "Regenerate with: python3 scripts/gen-doc-images.py\n"
             )
             return 1
-        print(f"gen-doc-images: {len(IMAGES)} images match (render={mode}).")
+        what = "screenshots" if args.screenshots else "images"
+        print(f"gen-doc-images: {len(IMAGES)} {what} match (render={mode}).")
     return 0
 
 

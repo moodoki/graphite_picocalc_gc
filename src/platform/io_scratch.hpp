@@ -14,6 +14,7 @@
 //
 // Current owners, largest first:
 //   * apps::HomeScreen history file I/O          8,192 B
+//   * ui::take_screenshot's PNG output            8,192 B
 //   * graph::save/load_graph_state's Image        7,496 B
 //   * math list/named-list/matrix persistence     2,048 B each
 //   * apps::ListEditorScreen::delete_row's buf    2,048 B
@@ -30,6 +31,10 @@
 //
 //   * The home screen's `mode` command saves graph state and appends
 //     history on separate branches of submit_input(), never nested.
+//
+//   * ui::take_screenshot() holds it ACROSS Screen::render(), so no
+//     render() may reach an owner. None does: every owner is a load, a
+//     save or an edit, and those run from on_key or boot.
 //
 // DELIBERATELY NOT A MEMBER: math::Array's own g_chunk (array.cpp).
 // Array tier migration can fire from inside resize(), which the

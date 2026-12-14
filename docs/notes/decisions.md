@@ -18,6 +18,34 @@ Format:
 
 ---
 
+## D102: a screenshot draws the screen again, straight into a PNG on the card
+
+**Date**: 2026-12-14
+**Status**: Accepted
+**Context**: #19, asked for again on the forum: save a graph to use elsewhere.
+The Pico 1 never holds a whole frame (200 KB), and the issue assumed a capture
+would have to accumulate strips in PSRAM. It also assumed the Pico 2 always
+has one; it does not, because `frame_buf` holds only the last dirty band.
+(D101 is on the boot-wedge branch.)
+**Decision**: `Alt+P` calls the current screen's `render()` again, 16 rows at
+a time, into the idle render strips, and streams each row through a small PNG
+encoder to `/picocalc/screenshots/`. One code path for both boards. The
+encoder uses the "Up" filter, distance-1 matches and fixed Huffman codes.
+**Rationale**: Strip mode already requires `render()` to be repeatable, so
+drawing once more is nothing new. No PSRAM means a screenshot still works when
+PSRAM is down. Both buffers are borrowed (`strip_buf`, `io_scratch`), so it
+costs 28 bytes of static SRAM on the Pico 1. PNG because the point is to use
+the picture elsewhere. Files are about 15 KB, and 43 KB for a graph.
+**Tradeoffs**: **A Python script's graphics cannot be captured.** They go
+straight to the panel, outside any `render()`, so there is nothing to draw
+again, and `Alt+P` is refused while `owns_display()` holds. With the panel not
+ours to write on, the refusal is reported only over serial. The encoder is
+also worse than a real deflate, by design.
+**Revisit when**: Someone needs script graphics. The likely route is keeping a
+copy in PSRAM of what `calc_canvas` pushes, then encoding from that.
+
+---
+
 ## D101: a boot watchdog and a stage trace, because a wedge in bring-up is indistinguishable from a dead board
 
 **Date**: 2026-08-30

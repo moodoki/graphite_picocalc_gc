@@ -228,6 +228,12 @@ jobs:
           cmake --build build/host-strips --parallel
       - name: Strip rendering draws the same images
         run: python3 scripts/gen-doc-images.py --check --strips
+      # Alt+P draws the screen again into a PNG. Press it on every screen and
+      # compare the file with the image.
+      - name: Saved screenshots match the screen
+        run: |
+          python3 scripts/gen-doc-images.py --check --screenshots
+          python3 scripts/gen-doc-images.py --check --screenshots --strips
 
   validate-docs:
     name: Validate docs

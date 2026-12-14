@@ -24,6 +24,9 @@ cmake --build build/host-strips
 python3 scripts/gen-doc-images.py --check --strips
 ```
 
+Adding `--screenshots` to either check presses `Alt+P` on every screen here and
+compares the PNG the calculator saves, pixel for pixel, with the image.
+
 ## What these are, and what they are not
 
 These come from the **host build**, a development instrument rather than a

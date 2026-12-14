@@ -37,6 +37,7 @@ const char* const kKeysLines[] = {
     "F6 APPS  app launcher (home)",
     "HOME     back to home screen",
     "ESC      back / cancel edit",
+    "Alt+P    save a screenshot",
     "#COMMANDS (type on home)",
     "help (?) this help",
     "apps     app launcher (also",

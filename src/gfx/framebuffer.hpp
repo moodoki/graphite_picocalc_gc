@@ -82,6 +82,7 @@ public:
     // buf_/clip_ for the duration of a frame, and a binding that rebound
     // them mid-render would corrupt the frame. Safe from a key handler,
     // because render_frame drains its pushes before returning.
+    // ui::take_screenshot uses it the same way, from the main loop.
     void bind(uint16_t* buf, int y0, int y1) {
         buf_ = buf;
         clip_y0_ = y0;
