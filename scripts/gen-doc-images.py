@@ -261,6 +261,17 @@ IMAGES: list[dict] = [
         "args": ["--unhealthy", "sd,psram"],
     },
 
+    # -- a scatter plot --
+    #
+    # The only image with marks taller than a row, so the only one where
+    # --strips can see a mark cut off at a strip boundary.
+    {
+        "name": "graph-scatter",
+        "caption": "A scatter plot with plus marks, framed by ZoomStat.",
+        "eval": ["{1,2,3,4,5,6,7,8,9,10}->l1", "{1,3,2,5,4,7,9,6,8,10}->l2", "plot"],
+        "keys": "scatter.keys",
+    },
+
     # -- long names, with the battery at its widest --
     #
     # Every image above shows "--" for the battery, which is the narrowest
@@ -392,6 +403,9 @@ def render(entry: dict, ppm_path: Path, shot: Path, mode: str) -> None:
         argv,
         capture_output=True,
         text=True,
+        # An echoed result carries the calculator's own glyph bytes (the
+        # arrow in "->l1" is 0x87), which are not UTF-8.
+        errors="replace",
         # HOME as well as PICOCALC_HOME: if the storage backend ever stops
         # honouring the explicit root, this makes it fail loudly instead of
         # quietly rendering the developer's real ~/.picocalc into a
