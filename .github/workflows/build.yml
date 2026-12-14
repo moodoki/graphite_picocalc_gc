@@ -190,6 +190,15 @@ jobs:
           cmake --build build/host --parallel
       - name: Doc images match the firmware
         run: python3 scripts/gen-doc-images.py --check
+      # The Pico 1 draws each frame in 8-row strips; the default host build
+      # draws it whole. Same images both ways, or a screen's render() breaks
+      # at a strip boundary -- which only a board would have shown.
+      - name: Build graphite-shot (strip mode)
+        run: |
+          cmake -B build/host-strips -S host -DGRAPHITE_HOST_STRIPS=ON
+          cmake --build build/host-strips --parallel
+      - name: Strip rendering draws the same images
+        run: python3 scripts/gen-doc-images.py --check --strips
 
   validate-docs:
     name: Validate docs

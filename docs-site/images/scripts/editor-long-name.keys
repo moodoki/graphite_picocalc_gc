@@ -1,0 +1,5 @@
+# The same file opened and changed, so the title has to carry both a long
+# name and the modified marker (#74).
+f6 down down enter
+down down enter enter
+x

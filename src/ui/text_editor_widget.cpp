@@ -319,8 +319,11 @@ void TextEditorWidget::render(gfx::Framebuffer& fb) {
 
     char title[40];
     const char* name = path_[0] != 0 ? std::strrchr(path_, '/') : nullptr;
+    // The modified marker goes BEFORE the name. After it, a name long enough
+    // to be shortened took the marker with it, and a modified file looked
+    // saved (#74).
     std::snprintf(title, sizeof(title), "%s %s%s", cfg_.title != nullptr ? cfg_.title : "EDIT",
-                  name != nullptr ? name + 1 : "(unsaved)", buf_.dirty() ? "*" : "");
+                  buf_.dirty() ? "*" : "", name != nullptr ? name + 1 : "(unsaved)");
     draw_status_bar(fb, title);
 
     const int rows = visible_rows();
