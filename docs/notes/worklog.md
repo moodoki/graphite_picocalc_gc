@@ -320,7 +320,34 @@ Quiet time on 15.3 does not carry across.
 Pico 1 flashed with `1320862` and verified over USB. The known trigger (off
 shortly after on, short gap, on again) was exercised about five times with no
 wedge; the last boot read `watchdog_caused_reboot=0`. The D101 backlight change
-is confirmed by eye. Pico 2 not flashed.
+is confirmed by eye.
+
+**Two filename display bugs fixed and merged (PR #75: #73, #74).** Found while
+checking #69 in the host renderer. The renderer had missed them because no
+reference image used a long name or a full battery reading, and it only drew
+whole frames. It now has `--battery`, and CI draws every image in Pico 1 strips
+too.
+
+**The Pico 2 turned out to have a hardware fault.** Flashed to check those
+fixes, it had no keyboard and no PSRAM, and after a reseat no SD either. The
+first theory, that forced restarts had stuck the keyboard controller, was
+wrong: a full power cycle did not clear it. The August 15.3 build failed the
+same way, and the Pico 1 works in the same socket, so it is the module or its
+header joints. Not GCC 16.2, and not #75. Reflow pending.
+
+**Screenshots to SD built (PR #76, draft; #19).** `Alt+P` draws the screen
+again through a streaming PNG encoder, with no PSRAM and 28 bytes of static
+SRAM on the Pico 1. `Alt+S` was the first choice and was dropped as awkward to
+press. Python graphics cannot be captured. The saved PNG matches all 36
+reference screens on the host; **not run on a board.**
+
+**A Pico 1 drawing bug found on the way (fixed in #76).** Scatter marks lost
+pixels at strip boundaries, because points were sorted into strips by centre
+row. Building that test image also showed "No functions" drawn across stat
+plots (#77, open).
+
+Splitting board-specific notes into their own repo was discussed and filed as
+#78. Nothing decided.
 
 Left open: `lint.sh` fails under LLVM 23, CI builds with an unpinned compiler,
 and the power-on screen noise is logged as low-priority polish. Details in

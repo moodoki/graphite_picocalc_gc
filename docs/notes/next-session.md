@@ -1,8 +1,39 @@
 # Start here — next session
 
 **Last session:** 2026-12-14 — **toolchain moved to GCC 16.2, boot-wedge soak
-restarted from zero.** No source changes. Branch `fix/boot-wedge-diagnostics`,
-still **not merged.**
+restarted, two small UI fixes merged, screenshots built but not merged.**
+
+> ## Where things stand
+>
+> | Thing | State | Waiting on |
+> |---|---|---|
+> | `fix/boot-wedge-diagnostics` (this branch) | Soaking on the Pico 1, build `1320862` | A few quiet days, then merge with the cause recorded as unknown |
+> | [#76](https://github.com/moodoki/graphite_picocalc_gc/pull/76) `feat/screenshot-sd` | **Draft**, CI green | The hardware checklist at the top of the PR |
+> | Pico 2 | **Out of service**, holds the August build | Inspect and reflow: `next-bench-session.md` |
+> | `main` | Has #75 (#73, #74) | A look on a board; listed in #76's checklist |
+>
+> ## Do next
+>
+> 1. **If the Pico 1 wedges, do not reflash it.** Note the panel, and which USB
+>    device appears if any, before touching it.
+> 2. Pico 2 repaired: flash `feat/screenshot-sd` and work through #76.
+> 3. Pico 2 still out when the soak ends: merge this branch, then use the
+>    Pico 1 for #76.
+> 4. No board needed: #70 (pin CI's compiler, **before the next release**),
+>    #77 ("No functions" drawn across a stat plot), #71 (clang-tidy, LLVM 23).
+>
+> **`build/pico` and `build/pico2` hold the screenshot branch's firmware, not
+> the soak build.** The soak binaries are in `build/archive/soak-gcc16.2/`.
+>
+> **#76 adds D102 and this branch adds D101**, both at the top of
+> `decisions.md`, so whichever merges second may conflict there. Keep both.
+>
+> **#78 (board-specific notes to a separate repo) is still being thought
+> over.** Do not start it. One part applies now: in new code comments, write
+> the reason, not only a decision or phase number.
+>
+> Next release should include #69's fix and #76; close #69 once it ships. The
+> forum thread was read up to post 16.
 
 > ## The soak starts over, on a different compiler
 >
