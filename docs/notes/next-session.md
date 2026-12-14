@@ -17,7 +17,7 @@ still **not merged.**
 > - **Pico 1 soak started 2026-12-14**, build id `1320862`, flashed and verified
 >   over USB. First boot clean: no wedge line, PSRAM bulk OK, SD apps found,
 >   `stack: peak 1732 of 4096` at idle -- the same idle figure the previous
->   firmware reported just before the flash. **Pico 2 not flashed yet.**
+>   firmware reported just before the flash.
 > - `boot: watchdog_caused_reboot=1` on that first boot is expected: picotool
 >   reboots through the watchdog. It should read 0 after a real power cycle.
 > - **2026-12-14, trigger exercised about 5 times on the Pico 1** (off shortly
@@ -29,6 +29,14 @@ still **not merged.**
 > - The 15.3 binaries are kept in `build/archive/2026-08-30-gcc15.3/`
 >   (gitignored, with ELFs and checksums). `build-all.sh --clean` deletes all
 >   of `build/`, archive included.
+>
+> - **Pico 2 tried the same day and is out of service:** keyboard, PSRAM and SD
+>   dead on both compilers' builds, while the Pico 1 works in the same socket.
+>   Needs a bench inspection and reflow: `next-bench-session.md`.
+> - **The Pico 1 is back in and the soak continues**, not reflashed. The swap
+>   interrupted it: there is one PicoCalc, so using the Pico 2 pauses the soak.
+>   Still no wedge reproduced.
+> - **PR #75 merged** (#73, #74), not yet seen on a board.
 >
 > ## Measured, 15.3 -> 16.2
 >
