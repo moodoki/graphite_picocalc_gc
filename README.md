@@ -111,7 +111,7 @@ export PICO_TOOLCHAIN_PATH="/Applications/ArmGNUToolchain/16.2.rel1/arm-none-eab
 cp build/pico/picocalc_graphcalc.uf2 /Volumes/RPI-RP2/
 ```
 
-Already running Graphite? **Home → `F4` MODE → "Reboot to bootloader"** saves
+Already running Graphite? **Home → `F3` MODE → "Reboot to bootloader"** saves
 reaching for the button. Full setup notes:
 [docs/dev-environment.md](docs/dev-environment.md).
 
