@@ -81,6 +81,16 @@ IMAGES: list[dict] = [
         "name": "screenshot-saved",
         "caption": "Alt+P saves the screen; the status bar names the file.",
         "key": "alt+p",
+        # Its picture IS the notice, so the --screenshots check takes a
+        # second shot and compares that with the screen it was taken of.
+        "shot_of": "home",
+    },
+    {
+        "name": "screenshot-saved-split",
+        "caption": "In the split screen, which has no status bar, the notice "
+                   "takes the bottom bar instead.",
+        "keys": "split-saved.keys",
+        "shot_of": "chrome-split",
     },
 
     # ---- The chrome sweep (6.4.8) ----
@@ -125,6 +135,12 @@ IMAGES: list[dict] = [
         "name": "chrome-table",
         "caption": "The table screen's softkey bar (F5, F5 from home).",
         "keys": "table.keys",
+    },
+    {
+        "name": "chrome-split",
+        "caption": "The split screen's bottom bar. It has no status bar: the "
+                   "graph pane starts at the top row.",
+        "keys": "split.keys",
     },
     {
         "name": "chrome-launcher",
@@ -524,14 +540,13 @@ def main() -> int:
         build_fixture()
         if args.screenshots:
             # The message a screenshot leaves behind is not in the picture.
-            # An image that IS that message has a shot saved already.
-            number = 2 if entry["name"] == "screenshot-saved" else 1
+            # An image that IS that message has a shot saved already, so the
+            # second shot is checked against the screen under the message.
+            shot_of = entry.get("shot_of")
+            number = 2 if shot_of else 1
             render(entry, tmp_ppm, shot, mode, screenshot=True)
             saved = FIXTURE / "screenshots" / f"shot{number:04d}.png"
-            if number == 1:
-                target = OUT_DIR / f"{entry['name']}.png"
-            else:
-                target = OUT_DIR / "home.png"
+            target = OUT_DIR / f"{shot_of or entry['name']}.png"
             if not saved.exists() or read_png_rgb(saved) != read_png_rgb(target):
                 stale.append(entry["name"])
             continue

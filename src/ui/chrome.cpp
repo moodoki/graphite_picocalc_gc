@@ -86,6 +86,11 @@ void set_notice(const char* text, bool ok) {
     g_notice_ok = ok;
 }
 
+const char* current_notice(bool& ok) {
+    ok = g_notice_ok;
+    return g_notice[0] != 0 ? g_notice : nullptr;
+}
+
 void set_health_flags(bool sd_ok, bool psram_ok) {
     g_sd_ok = sd_ok;
     g_psram_ok = psram_ok;
