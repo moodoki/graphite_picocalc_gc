@@ -1,6 +1,46 @@
-# Next bench session — D14 rail settle
+# Next bench session — Pico 2 header reflow, then D14 rail settle
 
-> **Tracked as [issue #25](https://github.com/moodoki/graphite_picocalc_gc/issues/25)**
+## Pico 2: inspect and reflow the header — DO THIS FIRST
+
+**Found 2026-12-14. The Pico 2 is out of the PicoCalc and not usable until
+this is done.** It boots, logs over USB and takes a flash, but peripherals are
+dead, and *which* ones changed when it was reseated:
+
+| State | Keys / battery | PSRAM | SD |
+|---|---|---|---|
+| As first fitted | dead | red warning | 3 SD apps found |
+| After a reseat | dead | red warning | warning |
+
+- **Not the firmware:** the archived August build (GCC 15.3) shows no PSRAM,
+  SD or battery result over serial either.
+- **Not the PicoCalc:** the Pico 1 works in the same socket (keys by hand;
+  battery and `psram-bulk: OK` over serial).
+- So: the Pico 2 module or its header joints. **Suspected, not proven.**
+
+Steps:
+
+1. Magnifier over all 40 joints: dull rings, cracks, bridges, bent pins.
+2. Start with **pin 36 (3V3_OUT)**: the module's regulator powers both the
+   PSRAM and the SD card, so one bad joint there could explain both.
+   Then GND, 4/5/26/27 (PSRAM), 9/10 (keyboard I2C), 21-25 (SD).
+3. Meter each pin to its pad while gently flexing the header.
+4. Reflow all 40 joints; check for shorts, 3V3_OUT to GND above all.
+5. Refit with power off and USB out. Power on without USB: keys work, no red
+   PSRAM or SD warning.
+6. Still dead with good joints: suspect the module and replace it.
+
+Afterwards:
+
+- The board holds the **August build**. Flash current `main`, then power-cycle.
+- Check #73 (long name ends in an ellipsis before the size in Files) and #74
+  (`*` before the name once edited). Both merged in PR #75, **neither seen on
+  a board**. Do this before the next release.
+- **Redo the D14 check below before scoping it.** D14 suspects the same
+  3V3_OUT rail; a marginal joint might be part of that story too.
+
+---
+
+> **D14 is tracked as [issue #25](https://github.com/moodoki/graphite_picocalc_gc/issues/25)**
 > since 2026-08-10. The brief below stays here — it is bench setup detail, not
 > a work item — and the issue exists so the item is visible in the backlog
 > rather than only in a file nobody opens between bench sessions.
