@@ -34,6 +34,21 @@ fi
 
 if [[ -z "${PICO_TOOLCHAIN_PATH:-}" ]]; then
   echo "WARNING: PICO_TOOLCHAIN_PATH not set. Build may fail or use system toolchain." >&2
+else
+  # Release artifacts come from CI, which installs the version pinned in
+  # arm-toolchain.env. A local build on a different compiler is not the
+  # binary that ships, so hardware results from it would not carry over.
+  # shellcheck source=arm-toolchain.env
+  source scripts/arm-toolchain.env
+  local_gcc="$PICO_TOOLCHAIN_PATH/bin/arm-none-eabi-gcc"
+  if [[ -x "$local_gcc" ]]; then
+    local_ver="$("$local_gcc" --version | head -1)"
+    if ! grep -qi "Toolchain ${ARM_TOOLCHAIN_VERSION}" <<<"$local_ver"; then
+      echo "WARNING: CI and releases build with ARM GNU Toolchain ${ARM_TOOLCHAIN_VERSION}" >&2
+      echo "         (scripts/arm-toolchain.env), but this compiler is:" >&2
+      echo "         $local_ver" >&2
+    fi
+  fi
 fi
 
 if [[ "$CLEAN" -eq 1 ]]; then

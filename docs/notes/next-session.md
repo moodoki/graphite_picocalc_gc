@@ -1,39 +1,49 @@
 # Start here — next session
 
-**Last session:** 2026-12-14 — **toolchain moved to GCC 16.2, boot-wedge soak
-restarted, two small UI fixes merged, screenshots built but not merged.**
+**Last session:** 2026-12-17 — **boot-wedge soak closed (not reproduced, cause
+unknown) and merged as #79; CI moved onto the pinned 16.2.rel1 toolchain (#70).**
 
 > ## Where things stand
 >
 > | Thing | State | Waiting on |
 > |---|---|---|
-> | `fix/boot-wedge-diagnostics` (this branch) | Soaking on the Pico 1, build `1320862` | A few quiet days, then merge with the cause recorded as unknown |
-> | [#76](https://github.com/moodoki/graphite_picocalc_gc/pull/76) `feat/screenshot-sd` | **Draft**, CI green | The hardware checklist at the top of the PR |
-> | Pico 2 | **Out of service**, holds the August build | Inspect and reflow: `next-bench-session.md` |
-> | `main` | Has #75 (#73, #74) | A look on a board; listed in #76's checklist |
+> | `main` | Has #79 (D101 diagnostics) and #75 | A release, once #70 and #76 are in |
+> | `ci/pin-arm-toolchain` (this branch) | CI builds with ARM GNU Toolchain 16.2.rel1, pinned in `scripts/arm-toolchain.env` | Its PR's CI, then merge; closes #70 |
+> | [#76](https://github.com/moodoki/graphite_picocalc_gc/pull/76) `feat/screenshot-sd` | **Draft**, CI green | The hardware checklist, **on the Pico 1** |
+> | Pico 2 | **Out of service**, not reflowed | Deliberately parked: work on the Pico 1 |
 >
 > ## Do next
 >
-> 1. **If the Pico 1 wedges, do not reflash it.** Note the panel, and which USB
->    device appears if any, before touching it.
-> 2. Pico 2 repaired: flash `feat/screenshot-sd` and work through #76.
-> 3. Pico 2 still out when the soak ends: merge this branch, then use the
->    Pico 1 for #76.
-> 4. No board needed: #70 (pin CI's compiler, **before the next release**),
->    #77 ("No functions" drawn across a stat plot), #71 (clang-tidy, LLVM 23).
+> 1. Merge the CI pin, then rebase #76 on `main` (D101 vs D102 at the top of
+>    `decisions.md`: keep both).
+> 2. Flash #76 on the **Pico 1** and work through its checklist.
+> 3. Cut the next release: it carries #69's fix, #76, D101 and the pinned
+>    compiler. Close #69 once it ships.
+> 4. No board needed: #77 ("No functions" drawn across a stat plot), #71
+>    (clang-tidy, LLVM 23).
 >
-> **`build/pico` and `build/pico2` hold the screenshot branch's firmware, not
-> the soak build.** The soak binaries are in `build/archive/soak-gcc16.2/`.
+> **Upgrading the compiler is now one commit:** bump `scripts/arm-toolchain.env`
+> (version + Arm's published Linux x86_64 sha256) together with the local
+> install, after the new build has run on hardware. `build-all.sh` warns when
+> they disagree.
 >
-> **#76 adds D102 and this branch adds D101**, both at the top of
-> `decisions.md`, so whichever merges second may conflict there. Keep both.
+> **If the Pico 1 ever wedges at boot, do not reflash it.** Note the panel
+> (D101 banner: stage + streak) and which USB device appears, if any.
 >
-> **#78 (board-specific notes to a separate repo) is still being thought
-> over.** Do not start it. One part applies now: in new code comments, write
-> the reason, not only a decision or phase number.
+> #78 (board-specific notes to a separate repo) is still undecided; do not
+> start it. The forum thread was read up to post 16.
+
+> ## The soak ended without a reproduction (2026-12-17)
 >
-> Next release should include #69's fix and #76; close #69 once it ships. The
-> forum thread was read up to post 16.
+> Build `1320862` (16.2.rel1) on the Pico 1, 2026-12-14 → 2026-12-17; the
+> known trigger exercised about 15 times in total. No wedge, no banner, no
+> reboot loop. **Recorded in D101 as not reproduced, cause unattributed — not
+> a fix.** The diagnostics stay in the firmware.
+
+---
+
+**Previous session:** 2026-12-14 — toolchain moved to GCC 16.2, boot-wedge soak
+restarted, two small UI fixes merged, screenshots built but not merged.
 
 > ## The soak starts over, on a different compiler
 >

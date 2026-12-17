@@ -33,10 +33,39 @@ jobs:
       - name: Install host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            cmake ninja-build python3 git \
-            gcc-arm-none-eabi libnewlib-arm-none-eabi \
-            libstdc++-arm-none-eabi-newlib
+          sudo apt-get install -y cmake ninja-build python3 git
+
+      # The compiler is pinned, not the distro's gcc-arm-none-eabi (#70).
+      # These .uf2 files become release artifacts, and the distro package was
+      # 13.2 while hardware testing used 16.2: a release built by a compiler
+      # nobody tested on a board. The version lives in
+      # scripts/arm-toolchain.env so local builds and CI read the same pin.
+      - name: Read pinned ARM toolchain version
+        run: grep -E '^ARM_TOOLCHAIN_[A-Z0-9_]+=' scripts/arm-toolchain.env >> "$GITHUB_ENV"
+
+      - name: Cache ARM toolchain
+        id: cache-toolchain
+        uses: actions/cache@v6
+        with:
+          path: ~/arm-gnu-toolchain
+          key: arm-gnu-toolchain-${{ env.ARM_TOOLCHAIN_VERSION }}-${{ env.ARM_TOOLCHAIN_LINUX_X86_64_SHA256 }}-${{ runner.os }}
+
+      # The checksum is verified before anything is extracted, so a changed
+      # or truncated download fails here rather than as an odd build.
+      - name: Download ARM toolchain
+        if: steps.cache-toolchain.outputs.cache-hit != 'true'
+        run: |
+          name="arm-gnu-toolchain-${ARM_TOOLCHAIN_VERSION}-x86_64-arm-none-eabi"
+          url="https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/${ARM_TOOLCHAIN_VERSION}/${name}.tar.xz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/toolchain.tar.xz" "$url"
+          echo "${ARM_TOOLCHAIN_LINUX_X86_64_SHA256}  $RUNNER_TEMP/toolchain.tar.xz" | sha256sum -c -
+          mkdir -p ~/arm-gnu-toolchain
+          tar -xJf "$RUNNER_TEMP/toolchain.tar.xz" -C ~/arm-gnu-toolchain --strip-components=1
+
+      - name: Use the pinned toolchain
+        run: |
+          echo "PICO_TOOLCHAIN_PATH=$HOME/arm-gnu-toolchain" >> "$GITHUB_ENV"
+          "$HOME/arm-gnu-toolchain/bin/arm-none-eabi-gcc" --version | head -1
 
       - name: Cache Pico SDK
         id: cache-sdk
