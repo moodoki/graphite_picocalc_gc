@@ -1,28 +1,37 @@
 # Start here — next session
 
-**Last session:** 2026-12-17 — **boot-wedge soak closed (not reproduced, cause
-unknown) and merged as #79; CI moved onto the pinned 16.2.rel1 toolchain (#70).**
+**Last session:** 2026-12-17 — **v0.5.1 released**: boot-wedge soak closed
+(#79), CI pinned to 16.2.rel1 (#80), screenshots tested on the Pico 1 and
+merged (#76), homepage brought up to date and its deploy fixed.
 
 > ## Where things stand
 >
 > | Thing | State | Waiting on |
 > |---|---|---|
-> | `main` | Has #79 (D101 diagnostics) and #75 | A release, once #70 and #76 are in |
-> | `ci/pin-arm-toolchain` (this branch) | CI builds with ARM GNU Toolchain 16.2.rel1, pinned in `scripts/arm-toolchain.env` | Its PR's CI, then merge; closes #70 |
-> | [#76](https://github.com/moodoki/graphite_picocalc_gc/pull/76) `feat/screenshot-sd` | **Draft**, CI green | The hardware checklist, **on the Pico 1** |
-> | Pico 2 | **Out of service**, not reflowed | Deliberately parked: work on the Pico 1 |
+> | `main` | **v0.5.1** tagged and released (UF2s built by CI with 16.2.rel1) | Nothing |
+> | Homepage | Live and current (v0.5.1, Python/screenshot cards, F3 MODE, 125 MHz) | Nothing |
+> | [#81](https://github.com/moodoki/graphite_picocalc_gc/issues/81) | Status-bar state invisible on screens without a status bar (split screen) | **A design decision first**, see below |
+> | Pico 2 | **Out of service**, not reflowed | Deliberately parked: work on the Pico 1. v0.5.1 is untested on it (release notes say so) |
 >
 > ## Do next
 >
-> 1. Merge the CI pin, then rebase #76 on `main` (D101 vs D102 at the top of
->    `decisions.md`: keep both).
-> 2. Flash #76 on the **Pico 1** and work through its checklist.
-> 3. Cut the next release: it carries #69's fix, #76, D101 and the pinned
->    compiler. Close #69 once it ships.
-> 4. No board needed: #77 ("No functions" drawn across a stat plot), #71
+> 1. **#81, design before code.** The developer does not want per-screen
+>    copies of status drawing ("parallel logic"). The issue lists two
+>    directions, undecided: the screen manager owns the chrome, or an overlay
+>    the manager draws on top of any screen. Its fix removes #76's split-screen
+>    notice special case (`split_screen.cpp` bottom bar).
+> 2. No board needed: #77 ("No functions" drawn across a stat plot), #71
 >    (clang-tidy, LLVM 23).
+> 3. Pico 2 reflow (`next-bench-session.md`), when the developer chooses.
 >
-> **Upgrading the compiler is now one commit:** bump `scripts/arm-toolchain.env`
+> **Releasing:** bump `CMakeLists.txt` `VERSION`, the README download link and
+> the ROADMAP current-release line together, plus the homepage badge.
+> `scripts/check-release-version.py` (in CI's release gate) fails if any of the
+> four disagree. Minor versions have marked phase closures, patch versions
+> the releases between. Add a "Tested on" section to the release notes: the
+> homepage promises it.
+>
+> **Upgrading the compiler is one commit:** bump `scripts/arm-toolchain.env`
 > (version + Arm's published Linux x86_64 sha256) together with the local
 > install, after the new build has run on hardware. `build-all.sh` warns when
 > they disagree.
@@ -32,6 +41,18 @@ unknown) and merged as #79; CI moved onto the pinned 16.2.rel1 toolchain (#70).*
 >
 > #78 (board-specific notes to a separate repo) is still undecided; do not
 > start it. The forum thread was read up to post 16.
+
+> ## Measured on the Pico 1, v0.5.1 code (2026-12-17)
+>
+> Screenshot save time, keys blocked: home 289 ms (16.9 KB), graph 453 ms
+> (42 KB), split ~495 ms (51 KB), graph + scatter stat plot **932 ms
+> (151.5 KB)**. No screenshot raised the stack peak; session high 2,388 of
+> 4,096 (a MicroPython app). Static SRAM 247,184 (Pico 1). Card pulls:
+> red SD warning, clean remount, no hang. One more quick off-on during the
+> session: no wedge.
+>
+> **Pages gotcha:** `deploy-pages@v4` started failing with "No artifacts named
+> github-pages" on 2026-12-17; fixed by moving to the v5/v6 actions (#84).
 
 > ## The soak ended without a reproduction (2026-12-17)
 >

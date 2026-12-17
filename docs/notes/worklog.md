@@ -305,6 +305,30 @@ Still to verify on hardware:
 
 ---
 
+## 2026-12-17 — soak closed, v0.5.1 released, homepage caught up
+
+- **Boot-wedge soak closed, not reproduced** (~15 trigger attempts on
+  16.2.rel1, 2026-12-14 → 17). Recorded in D101 as cause unattributed, not a
+  fix; the diagnostics stay. Merged as #79.
+- **CI pinned to ARM GNU Toolchain 16.2.rel1** (#80, closes #70):
+  `scripts/arm-toolchain.env` holds version + Arm's sha256; CI downloads,
+  verifies, caches; `build-all.sh` warns on a local mismatch. Verified in the
+  CI log: firmware compiled by GNU 16.2.1.
+- **#76 screenshots** rebased (D101/D102 both kept), tested on the Pico 1 with
+  a reconnecting serial logger. Found and fixed: `Alt+P` in the split screen
+  saved silently, because the split has no status bar (13230b9; locked in by
+  `screenshot-saved-split`). The general problem is filed as #81, design
+  first.
+- **v0.5.1 released** (#82): patch version, no phase closes. Release notes
+  carry highlights and a "Tested on" section (Pico 1 only). #69 closed.
+- **Homepage** was stale since v0.4.0: badge, Phase 6 missing, a false "no
+  screenshot capture", "every release verified on both", `F4 MODE` (really
+  F3, also wrong in README and the build guide), 133 MHz (really 125, the
+  SDK default; #83). `scripts/check-release-version.py` now gates releases on
+  the hand-written versions matching `CMakeLists.txt`.
+- **Pages deploy** broke under `deploy-pages@v4`; fixed by the v5/v6 actions
+  (#84), first-attempt deploy confirmed.
+
 ## 2026-12-14 — toolchain to GCC 16.2, boot-wedge soak restarted
 
 No source changes. Homebrew had replaced ARM GNU Toolchain 15.3.rel1 with
