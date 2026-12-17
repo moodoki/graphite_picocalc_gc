@@ -248,6 +248,11 @@ jobs:
         run: |
           python3 scripts/validate_md.py docs-site/ docs/ AGENTS.md \
             README.md FEATURES.md USAGE.md ROADMAP.md CONTRIBUTING.md NOTICE.md
+      # The homepage badge read v0.4.0 through two releases. In the release
+      # gate (validate-docs is a release dependency), so a tag cannot ship
+      # with a stale version on the page.
+      - name: Hand-written versions match CMakeLists.txt
+        run: python3 scripts/check-release-version.py
       # A malformed issue form is not reported by GitHub — the template just
       # stops appearing in the chooser — so it has to be caught here.
       - name: Validate issue templates

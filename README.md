@@ -10,7 +10,7 @@ TI-83/84-inspired graphing calculator firmware for the
 on the Raspberry Pi Pico SDK. Runs on both the Pico 1 H (RP2040) and Pico 2 H
 (RP2350) modules from one source tree.
 
-**[Download v0.5.0](https://github.com/moodoki/graphite_picocalc_gc/releases/latest)**
+**[Download v0.5.1](https://github.com/moodoki/graphite_picocalc_gc/releases/latest)**
 · [Features](FEATURES.md) · [How to use it](USAGE.md) ·
 [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
@@ -111,7 +111,7 @@ export PICO_TOOLCHAIN_PATH="/Applications/ArmGNUToolchain/16.2.rel1/arm-none-eab
 cp build/pico/picocalc_graphcalc.uf2 /Volumes/RPI-RP2/
 ```
 
-Already running Graphite? **Home → `F4` MODE → "Reboot to bootloader"** saves
+Already running Graphite? **Home → `F3` MODE → "Reboot to bootloader"** saves
 reaching for the button. Full setup notes:
 [docs/dev-environment.md](docs/dev-environment.md).
 

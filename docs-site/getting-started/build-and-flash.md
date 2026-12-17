@@ -55,7 +55,7 @@ Pick the `.uf2` matching your board: **Pico 1 H (RP2040)** or
 3. The device reboots into the new firmware automatically.
 
 Already running firmware and want to reflash without unplugging to find
-BOOTSEL? From the running firmware: **Home -> F4 MODE -> "Reboot to
+BOOTSEL? From the running firmware: **Home -> F3 MODE -> "Reboot to
 bootloader" -> ENTER**.
 
 ## Next

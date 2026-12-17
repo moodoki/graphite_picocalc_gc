@@ -119,14 +119,15 @@
       <h1>Graphite</h1>
       <p class="tagline">
         A TI-83/84-inspired graphing calculator, running as firmware on the
-        ClockworkPi PicoCalc. Graphing, statistics, matrices, complex numbers
-        and a symbolic CAS — on a microcontroller with 264&nbsp;KB of RAM.
+        ClockworkPi PicoCalc. Graphing, statistics, matrices, complex numbers,
+        a symbolic CAS and on-device Python — on a microcontroller with
+        264&nbsp;KB of RAM.
       </p>
       <div class="badges">
-        <span class="badge">v0.4.0</span>
+        <span class="badge">v0.5.1</span>
         <span class="badge">RP2040 &amp; RP2350</span>
         <span class="badge">C++17</span>
-        <span class="badge">2,599 host tests</span>
+        <span class="badge">MicroPython</span>
       </div>
       <div class="buttons">
         <a class="btn" href="https://github.com/moodoki/graphite_picocalc_gc/releases/latest/download/picocalc_graphcalc-pico.uf2">
@@ -148,8 +149,7 @@
                 GRAPH FUNC, RAD, FLT and a full battery, and a softkey bar along
                 the bottom reading 1:Y= 2:WIN 3:MODE 4:TRC 5:TBL 6:CALC.">
       <figcaption>
-        Seven functions at once on the real hardware. Photographed, not
-        rendered — the firmware has no screenshot capture yet.
+        Seven functions at once, photographed on the real hardware.
       </figcaption>
     </figure>
   </div>
@@ -193,6 +193,19 @@
         <p>A CAS with simplify, expand, factor, differentiate, solve and a
         bounded symbolic integrator — callable inline from the home screen.</p>
       </div>
+      <div class="card">
+        <h3>Python on the device</h3>
+        <p>Embedded MicroPython: write a script on the calculator, run it, and
+        <code>import calc</code> to evaluate, graph, use the CAS, and read and
+        write the calculator's variables. A folder on the SD card becomes its
+        own app.</p>
+      </div>
+      <div class="card">
+        <h3>Files and screenshots</h3>
+        <p>An app launcher, Notepad, and a file browser with move, rename and
+        delete. <code>Alt+P</code> saves any screen as a PNG on the SD
+        card.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -214,7 +227,8 @@
       </table>
     </div>
     <p class="muted" style="margin-top:1.25rem">
-      Both are supported targets, and every release is verified on both.
+      Both are supported targets, built from one source tree for every
+      release. Each release's notes say which boards it was tested on.
       Hardware differences stay inside the platform layer; the calculator
       itself does not know which chip it is running on.
     </p>
@@ -227,7 +241,7 @@
     <p>Hold <strong>BOOTSEL</strong> while plugging in USB-C, then drop the
     <code>.uf2</code> onto the volume that appears. That is the whole
     procedure.</p>
-    <p class="muted">Already running Graphite? <span class="mono">Home → F4 MODE →
+    <p class="muted">Already running Graphite? <span class="mono">Home → F3 MODE →
     “Reboot to bootloader”</span> saves reaching for the button.</p>
   </div>
 </section>
