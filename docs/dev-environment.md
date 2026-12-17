@@ -6,7 +6,7 @@ This project targets development on **macOS Apple Silicon**. Adapt as needed for
 
 | Tool | Version | Purpose |
 |------|---------|---------|
-| **arm-none-eabi-gcc** | $\geq$ 13.2 | ARM cross-compiler for RP2040/RP2350 |
+| **arm-none-eabi-gcc** | ARM GNU Toolchain, the version in `scripts/arm-toolchain.env` | ARM cross-compiler for RP2040/RP2350 |
 | **CMake** | $\geq$ 3.20 | Build system generator |
 | **Ninja** | latest | Fast build system (preferred over Make) |
 | **clangd** | $\geq$ 18 | C++ language server |
@@ -38,6 +38,12 @@ echo 'export PATH="$(brew --prefix llvm)/bin:$PATH"' >> ~/.zshrc
 ```
 
 ### 2. ARM GNU Toolchain
+
+> **The version is pinned in [`scripts/arm-toolchain.env`](../scripts/arm-toolchain.env).**
+> CI installs exactly that release (checksum-verified) to build the `.uf2`
+> files that become release artifacts, and `scripts/build-all.sh` warns when
+> the local compiler differs. Build with the same version you test on
+> hardware: when upgrading, change the pin in the same commit (#70).
 
 **Installed on this host**: ARM GNU Toolchain **16.2.rel1** via the Homebrew cask `gcc-arm-embedded` (15.2.rel1 verified working 2026-07-08; upgraded in place by the cask since). The cask is a repackaging of ARM's official Apple Silicon installer and includes newlib.
 
