@@ -68,7 +68,7 @@ display rather than reproducing a $96\times64$ monochrome one.
 
 | | Pico 1 H (RP2040) | Pico 2 H (RP2350) |
 |---|---|---|
-| CPU | $2\times$ Cortex-M0+ @ 133 MHz | $2\times$ Cortex-M33 @ 150 MHz |
+| CPU | $2\times$ Cortex-M0+ @ 125 MHz | $2\times$ Cortex-M33 @ 150 MHz |
 | SRAM | 264 KB | 520 KB |
 | Flash | 2 MB | 4 MB |
 | FPU | None (ROM softfloat) | Single-precision hardware |
