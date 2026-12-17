@@ -76,6 +76,15 @@ localizes itself there, which is a bisection result rather than a dead end.
 Verified with a hang injected before `stdio_init_all()`: no USB at any point,
 three ~5 s reboots, escape, panel reading `BOOT WEDGED AT: stdio`. Costs no
 further SRAM (246,864, unchanged); core-0 stack high-water 1,692 → 1,836.
+**Soak closed 2026-12-17, not reproduced, cause unattributed.** Rebuilt on ARM
+GNU Toolchain 16.2.rel1 (build `1320862`) and soaked on the Pico 1 from
+2026-12-14 to 2026-12-17, with the known trigger (power off shortly after power
+on, back on after a short gap) exercised about 15 times. No wedge, no banner,
+no reboot loop. This is **not** evidence of a fix: the last occurrence on 15.3
+(2026-08-30) was followed by months of quiet, and the compiler change moved
+code layout and timing. Merged because the instrumentation is the deliverable,
+and it stays in the firmware, so a future occurrence on `main` still reports
+its stage.
 
 **Revisit when**: The trace attributes a real occurrence and the cause is
 known — at which point the skip escape may become the wrong shape, or the
