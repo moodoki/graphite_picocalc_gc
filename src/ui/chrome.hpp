@@ -36,6 +36,16 @@ void draw_status_bar(gfx::Framebuffer& fb, const char* title);
 // main loop calls this on change and invalidates the status band.
 void set_health_flags(bool sd_ok, bool psram_ok);
 
+// A short-lived message shown in place of the title, on every screen with a
+// status bar: green if `ok`, red if not. nullptr restores the title. The
+// text is copied. Whoever sets it takes it down and repaints the band.
+void set_notice(const char* text, bool ok);
+
+// The notice set_notice() is showing, or nullptr. `ok` receives its colour.
+// For a screen with no status bar, so it can show the notice in a bar of its
+// own instead -- otherwise Alt+P on that screen saves a file and says nothing.
+const char* current_notice(bool& ok);
+
 // Draw the bottom softkey bar. `labels` is 6 entries (F1..F6); a null or
 // empty entry leaves that slot blank.
 void draw_softkeys(gfx::Framebuffer& fb, const char* const labels[6]);

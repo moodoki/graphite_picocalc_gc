@@ -1,0 +1,5 @@
+# From STAT PLOTS: turn plot 1 on, set its mark to plus, then graph it and
+# press z for ZoomStat.
+down enter
+down down down down right
+f5 z

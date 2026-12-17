@@ -204,6 +204,12 @@ echo "== Compiling + linking test_text_buffer =="
 # Script output pane buffer (6B.12). Pure logic — no interpreter, and
 # the drop-oldest/index-overflow edges are exactly what a device check
 # cannot show.
+echo "== Compiling + linking test_png_writer =="
+"$CXX" -std=c++17 -O1 -Wall -Wextra \
+    -Isrc \
+    tests/host/test_png_writer.cpp src/gfx/png_writer.cpp \
+    -o "$OUT/test_png_writer"
+
 echo "== Compiling + linking test_output_log =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra \
     -Isrc \
@@ -322,6 +328,9 @@ echo "== Running test_file_list =="
 
 echo "== Running test_text_buffer =="
 "$OUT/test_text_buffer"
+
+echo "== Running test_png_writer =="
+"$OUT/test_png_writer"
 
 echo "== Running test_output_log =="
 "$OUT/test_output_log"

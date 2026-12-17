@@ -26,6 +26,9 @@ Usage:
     python3 scripts/gen-doc-images.py --check --strips
                                                  # same, drawn in the Pico 1's
                                                  # strips (build/host-strips)
+    python3 scripts/gen-doc-images.py --check --screenshots
+                                                 # press Alt+P on every screen
+                                                 # and compare the saved PNG
 """
 
 from __future__ import annotations
@@ -74,6 +77,22 @@ IMAGES: list[dict] = [
         "keys": "files-softkeys.keys",
     },
 
+    {
+        "name": "screenshot-saved",
+        "caption": "Alt+P saves the screen; the status bar names the file.",
+        "key": "alt+p",
+        # Its picture IS the notice, so the --screenshots check takes a
+        # second shot and compares that with the screen it was taken of.
+        "shot_of": "home",
+    },
+    {
+        "name": "screenshot-saved-split",
+        "caption": "In the split screen, which has no status bar, the notice "
+                   "takes the bottom bar instead.",
+        "keys": "split-saved.keys",
+        "shot_of": "chrome-split",
+    },
+
     # ---- The chrome sweep (6.4.8) ----
     #
     # One entry per draw_softkeys / draw_status_bar call site in src/, in
@@ -116,6 +135,12 @@ IMAGES: list[dict] = [
         "name": "chrome-table",
         "caption": "The table screen's softkey bar (F5, F5 from home).",
         "keys": "table.keys",
+    },
+    {
+        "name": "chrome-split",
+        "caption": "The split screen's bottom bar. It has no status bar: the "
+                   "graph pane starts at the top row.",
+        "keys": "split.keys",
     },
     {
         "name": "chrome-launcher",
@@ -261,6 +286,17 @@ IMAGES: list[dict] = [
         "args": ["--unhealthy", "sd,psram"],
     },
 
+    # -- a scatter plot --
+    #
+    # The only image with marks taller than a row, so the only one where
+    # --strips can see a mark cut off at a strip boundary.
+    {
+        "name": "graph-scatter",
+        "caption": "A scatter plot with plus marks, framed by ZoomStat.",
+        "eval": ["{1,2,3,4,5,6,7,8,9,10}->l1", "{1,3,2,5,4,7,9,6,8,10}->l2", "plot"],
+        "keys": "scatter.keys",
+    },
+
     # -- long names, with the battery at its widest --
     #
     # Every image above shows "--" for the battery, which is the narrowest
@@ -350,6 +386,51 @@ def read_ppm(path: Path) -> tuple[int, int, bytes]:
     return width, height, rest
 
 
+def read_png_rgb(path: Path) -> bytes:
+    """Decode an 8-bit RGB PNG to raw pixels, verifying every checksum.
+
+    For the calculator's own screenshots, whose encoder this must not share
+    anything with; zlib checks the compressed stream.
+    """
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path}: not a PNG")
+    pos, width, height, idat, last = 8, 0, 0, b"", b""
+    while pos < len(data):
+        (length,) = struct.unpack_from(">I", data, pos)
+        last = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        (crc,) = struct.unpack_from(">I", data, pos + 8 + length)
+        if crc != binascii.crc32(last + body) & 0xFFFFFFFF:
+            raise ValueError(f"{path}: bad CRC in {last!r}")
+        if last == b"IHDR":
+            width, height, depth, colour = struct.unpack_from(">IIBB", body)
+            if (depth, colour) != (8, 2):
+                raise ValueError(f"{path}: not 8-bit RGB")
+        elif last == b"IDAT":
+            idat += body
+        pos += 12 + length
+    if last != b"IEND":
+        raise ValueError(f"{path}: truncated")
+
+    raw = zlib.decompress(idat)
+    stride = width * 3
+    if len(raw) != (stride + 1) * height:
+        raise ValueError(f"{path}: {len(raw)} bytes of rows")
+    out = bytearray()
+    above = bytes(stride)
+    for y in range(height):
+        start = y * (stride + 1)
+        row = raw[start + 1:start + 1 + stride]
+        if raw[start] == 2:  # Up
+            row = bytes((a + b) & 0xFF for a, b in zip(row, above))
+        elif raw[start] != 0:
+            raise ValueError(f"{path}: unexpected row filter {raw[start]}")
+        out += row
+        above = row
+    return bytes(out)
+
+
 def build_fixture() -> None:
     """A storage root with fixed contents, rebuilt before EVERY image.
 
@@ -372,7 +453,9 @@ def build_fixture() -> None:
     FIXTURE.mkdir(parents=True, exist_ok=True)
 
 
-def render(entry: dict, ppm_path: Path, shot: Path, mode: str) -> None:
+def render(
+    entry: dict, ppm_path: Path, shot: Path, mode: str, screenshot: bool = False
+) -> None:
     argv = [str(shot)]
     for line in entry.get("eval", []):
         argv += ["--eval", line]
@@ -386,12 +469,17 @@ def render(entry: dict, ppm_path: Path, shot: Path, mode: str) -> None:
     # the only user so far (6.4.8). Deliberately raw argv rather than a
     # per-flag key, so a lever added to graphite-shot needs no change here.
     argv += entry.get("args", [])
+    if screenshot:
+        argv += ["--key", "alt+p"]
     argv += ["--shot", str(ppm_path)]
 
     result = subprocess.run(
         argv,
         capture_output=True,
         text=True,
+        # An echoed result carries the calculator's own glyph bytes (the
+        # arrow in "->l1" is 0x87), which are not UTF-8.
+        errors="replace",
         # HOME as well as PICOCALC_HOME: if the storage backend ever stops
         # honouring the explicit root, this makes it fail loudly instead of
         # quietly rendering the developer's real ~/.picocalc into a
@@ -420,9 +508,16 @@ def main() -> int:
         action="store_true",
         help="with --check: use the strip-mode renderer, which draws like a Pico 1",
     )
+    parser.add_argument(
+        "--screenshots",
+        action="store_true",
+        help="with --check: compare the PNG that Alt+P saves on each screen",
+    )
     args = parser.parse_args()
     if args.strips and not args.check:
         parser.error("--strips only makes sense with --check")
+    if args.screenshots and not args.check:
+        parser.error("--screenshots only makes sense with --check")
 
     shot = SHOT_STRIPS if args.strips else SHOT
     mode = "strips" if args.strips else "full"
@@ -443,6 +538,18 @@ def main() -> int:
     stale: list[str] = []
     for entry in IMAGES:
         build_fixture()
+        if args.screenshots:
+            # The message a screenshot leaves behind is not in the picture.
+            # An image that IS that message has a shot saved already, so the
+            # second shot is checked against the screen under the message.
+            shot_of = entry.get("shot_of")
+            number = 2 if shot_of else 1
+            render(entry, tmp_ppm, shot, mode, screenshot=True)
+            saved = FIXTURE / "screenshots" / f"shot{number:04d}.png"
+            target = OUT_DIR / f"{shot_of or entry['name']}.png"
+            if not saved.exists() or read_png_rgb(saved) != read_png_rgb(target):
+                stale.append(entry["name"])
+            continue
         render(entry, tmp_ppm, shot, mode)
         width, height, rgb = read_ppm(tmp_ppm)
         target = OUT_DIR / f"{entry['name']}.png"
@@ -459,6 +566,12 @@ def main() -> int:
         print(f"  {target.relative_to(ROOT)}  ({width}x{height})")
 
     if args.check:
+        if stale and args.screenshots:
+            sys.stderr.write(
+                "gen-doc-images: Alt+P saved something other than the screen on:\n"
+                + "".join(f"  {n}\n" for n in stale)
+            )
+            return 1
         if stale:
             sys.stderr.write(
                 "gen-doc-images: these images no longer match the firmware:\n"
@@ -466,7 +579,8 @@ def main() -> int:
                 + "Regenerate with: python3 scripts/gen-doc-images.py\n"
             )
             return 1
-        print(f"gen-doc-images: {len(IMAGES)} images match (render={mode}).")
+        what = "screenshots" if args.screenshots else "images"
+        print(f"gen-doc-images: {len(IMAGES)} {what} match (render={mode}).")
     return 0
 
 

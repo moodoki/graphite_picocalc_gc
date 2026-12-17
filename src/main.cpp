@@ -28,6 +28,7 @@
 #include "ui/chrome.hpp"
 #include "ui/input_line.hpp"  // kCapacity bounds the serial-injection buffer
 #include "ui/screen_manager.hpp"
+#include "ui/screenshot.hpp"
 #include "math/array.hpp"
 #include "math/functions.hpp"
 #include "math/lists.hpp"
@@ -830,6 +831,10 @@ int main() {
             }
         }
 
+        if (ui::screenshot_tick(mgr)) {
+            dirty = true;
+        }
+
         // Drain every queued key before rendering: while a render is in
         // flight the STM32 FIFO keeps buffering held-key repeats, and
         // handling one event per frame made the backlog play out after
@@ -959,7 +964,12 @@ int main() {
             }
             // Diagnostics are reached via the typed `diag` command on
             // the home screen (2026-07-18 remap; F6 freed).
-            if (ev.key == platform::Key::kHome && mgr.current() != &apps::home_screen()) {
+            if (ui::is_screenshot_key(ev)) {
+                // Draw what the keys before this one did first, so the
+                // panel and the file agree.
+                mgr.render_frame();
+                ui::take_screenshot(mgr);
+            } else if (ev.key == platform::Key::kHome && mgr.current() != &apps::home_screen()) {
                 // HOME returns to the home screen from anywhere. On the
                 // home screen itself it falls through to the input line
                 // (cursor-to-start).

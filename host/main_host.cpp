@@ -27,6 +27,7 @@
 #include "gfx/framebuffer.hpp"
 #include "ui/chrome.hpp"
 #include "ui/screen_manager.hpp"
+#include "ui/screenshot.hpp"
 #include "math/lists.hpp"
 #include "math/matrix.hpp"
 #include "math/named_lists.hpp"
@@ -117,7 +118,8 @@ void usage(const char* argv0) {
                  "  --run    run a Python file through the same exec_file() the\n"
                  "           program screen uses for an SD app.\n"
                  "  --key    queue one key (a name like up/enter/esc/f1, or a\n"
-                 "           single character). Repeatable; order is preserved.\n"
+                 "           single character), optionally held with alt+ (alt+p\n"
+                 "           saves a screenshot). Repeatable; order is preserved.\n"
                  "  --keyscript  replay a file of key names (D97). Same names,\n"
                  "           whitespace-separated, # comments to end of line.\n"
                  "  --unhealthy  mark subsystems down for D26's red status-bar\n"
@@ -283,7 +285,10 @@ int main(int argc, char** argv) {
         if (ev.key == platform::Key::kNone || !ev.pressed) {
             continue;
         }
-        if (ev.key == platform::Key::kHome && mgr.current() != &apps::home_screen()) {
+        if (ui::is_screenshot_key(ev)) {
+            mgr.render_frame();
+            ui::take_screenshot(mgr);
+        } else if (ev.key == platform::Key::kHome && mgr.current() != &apps::home_screen()) {
             mgr.pop_to_root();
         } else {
             mgr.handle_key(ev);

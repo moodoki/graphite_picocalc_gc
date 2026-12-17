@@ -125,6 +125,10 @@ explains where it stops and why.
 - **Status bar** with angle/display mode and battery level (cached STM32 read,
   refreshed every 30 s, cyan while charging; `--` on units whose keyboard
   firmware predates the battery register).
+- **Screenshots** — `Alt+P` saves the current screen, graphs included, as a PNG
+  in `/picocalc/screenshots/` on the SD card. **Limitation: graphics drawn by a
+  Python script cannot be captured**, on either board, because a script draws
+  straight onto the display and leaves nothing to save.
 - **Auto power-down** and persisted brightness.
 - **Reboot to bootloader** from the MODE screen, so flashing does not require
   reaching for the BOOTSEL button.

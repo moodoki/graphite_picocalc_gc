@@ -376,10 +376,15 @@ void draw_mark(gfx::Framebuffer& fb, int px, int py, int mark, platform::Color c
 // Draws a bucket-sorted PointCache, visiting only the bucket(s) that
 // overlap the framebuffer's current strip clip range (perf fix above) —
 // on Pico 2 that's a single "bucket range" spanning the whole screen, on
-// Pico 1 it's the 1-2 buckets under the current 16-line strip.
+// Pico 1 it's the bucket under the current strip and its neighbours.
+//
+// Neighbours, because a point is bucketed by its centre row but a mark is
+// taller than one row: one centred just outside the strip still has pixels
+// in it. Without the margin those pixels were simply never drawn.
 void draw_bucketed(gfx::Framebuffer& fb, const PointCache& pc, int mark, platform::Color color) {
-    const int b0 = strip_bucket(fb.clip_y0());
-    const int b1 = strip_bucket(fb.clip_y1() - 1);
+    constexpr int kMarkReach = 2;  // draw_mark's furthest row from py
+    const int b0 = strip_bucket(fb.clip_y0() - kMarkReach);
+    const int b1 = strip_bucket(fb.clip_y1() - 1 + kMarkReach);
     for (int b = b0; b <= b1; ++b) {
         for (int i = pc.bucket_start[b]; i < pc.bucket_start[b + 1]; ++i) {
             draw_mark(fb, pc.px[i], pc.py[i], mark, color);

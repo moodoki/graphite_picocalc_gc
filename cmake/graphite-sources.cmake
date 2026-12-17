@@ -53,6 +53,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/platform/key_names.cpp
     ${GRAPHITE_ROOT}/src/gfx/font.cpp
     ${GRAPHITE_ROOT}/src/gfx/framebuffer.cpp
+    ${GRAPHITE_ROOT}/src/gfx/png_writer.cpp
     ${GRAPHITE_ROOT}/src/ui/screen_manager.cpp
     ${GRAPHITE_ROOT}/src/ui/input_line.cpp
     ${GRAPHITE_ROOT}/src/ui/prompt_line.cpp
@@ -60,6 +61,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/ui/text_buffer.cpp
     ${GRAPHITE_ROOT}/src/ui/text_editor_widget.cpp
     ${GRAPHITE_ROOT}/src/ui/chrome.cpp
+    ${GRAPHITE_ROOT}/src/ui/screenshot.cpp
     ${GRAPHITE_ROOT}/src/math/engine.cpp
     ${GRAPHITE_ROOT}/src/math/functions.cpp
     ${GRAPHITE_ROOT}/src/math/format.cpp

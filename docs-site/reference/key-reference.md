@@ -18,6 +18,7 @@ rejoined below, everything else is kept as its own line verbatim.
 - `F6 APPS  app launcher (home)`
 - `HOME     back to home screen`
 - `ESC      back / cancel edit`
+- `Alt+P    save a screenshot`
 
 ## COMMANDS (type on home)
 
