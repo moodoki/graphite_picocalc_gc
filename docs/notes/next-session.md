@@ -1,6 +1,9 @@
 # Start here — next session
 
-**Last session:** 2026-12-17 — **v0.5.1 released**: boot-wedge soak closed
+**Last session:** 2026-12-18 — research only, no code: MicroPython UART
+(both ports, Flipper Zero first) scoped and filed as
+[#86](https://github.com/moodoki/graphite_picocalc_gc/issues/86). Before that,
+2026-12-17 — **v0.5.1 released**: boot-wedge soak closed
 (#79), CI pinned to 16.2.rel1 (#80), screenshots tested on the Pico 1 and
 merged (#76), homepage brought up to date and its deploy fixed.
 
@@ -22,7 +25,8 @@ merged (#76), homepage brought up to date and its deploy fixed.
 >    notice special case (`split_screen.cpp` bottom bar).
 > 2. No board needed: #77 ("No functions" drawn across a stat plot), #71
 >    (clang-tidy, LLVM 23).
-> 3. Pico 2 reflow (`next-bench-session.md`), when the developer chooses.
+> 3. [#86](https://github.com/moodoki/graphite_picocalc_gc/issues/86) MicroPython UART: first check which of GP0/1 and GP4/5 the PicoCalc header exposes, then design (needs a dot-numbered sub-phase and a D-entry).
+> 4. Pico 2 reflow (`next-bench-session.md`), when the developer chooses.
 >
 > **Releasing:** bump `CMakeLists.txt` `VERSION`, the README download link and
 > the ROADMAP current-release line together, plus the homepage badge.
