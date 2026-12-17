@@ -305,6 +305,27 @@ Still to verify on hardware:
 
 ---
 
+## 2026-12-18 — UART for MicroPython scoped, filed as #86 (no code)
+
+A research-only session. The question was whether MicroPython on the
+calculator could already talk serial; it cannot. The embed config
+(`drivers/micropython_port/mpconfigport.h`) has no `machine` module, the
+exposed modules are `calc`, `math`, `gc` and `json`, and the `calc.gpio_*` /
+`calc.i2c_*` primitives sketched in D63 were never bound.
+
+Findings, read from the code (not checked against the schematic):
+- GP0/GP1 (UART0) and GP4/GP5 (UART1) are unused by the firmware; GP28 is free
+  too. LCD, keyboard I2C, SD, PSRAM and audio account for every other pin.
+- Which of those the PicoCalc brings out to its header is **unverified**.
+- Proposed shape: a small `calc.uart_*` binding, not `machine`, with an
+  interrupt-filled RX ring buffer (the GC can pause a script mid-read) and
+  non-blocking reads so ESC still interrupts.
+
+Decisions: both UART0 and UART1 are wanted; the first target device is a
+Flipper Zero. Filed as
+[#86](https://github.com/moodoki/graphite_picocalc_gc/issues/86) because
+`wishlist.md` is closed to new entries. No code changed.
+
 ## 2026-12-17 — soak closed, v0.5.1 released, homepage caught up
 
 - **Boot-wedge soak closed, not reproduced** (~15 trigger attempts on
