@@ -855,10 +855,9 @@ bool HomeScreen::handle_command(const char* cmd) {
                (g_py_line[g_py_line_len - 1] == '\n' || g_py_line[g_py_line_len - 1] == '\r')) {
             g_py_line[--g_py_line_len] = 0;
         }
-        push_entry(cmd,
-                   g_py_line_len > 0 ? g_py_line
-                                     : (interrupted ? "stopped" : (ok ? "ok" : "error")),
-                   ok ? ResultKind::kPlain : ResultKind::kError);
+        push_entry(
+            cmd, g_py_line_len > 0 ? g_py_line : (interrupted ? "stopped" : (ok ? "ok" : "error")),
+            ok ? ResultKind::kPlain : ResultKind::kError);
         // A script that drew (6B.8) has scribbled straight onto the panel,
         // and this screen tracks dirty bands — submit_input's own
         // invalidate() covers rows 0..kSoftkeyY, so the softkey bar below it

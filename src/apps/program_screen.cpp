@@ -170,7 +170,8 @@ void ProgramScreen::finish_run() {
     }
 
     const bool interrupted = scripting::python().last_run_interrupted();
-    if (app_mode_ && interrupted && (g_log.line_count() == 0 || calc_api_canvas_owns_display() != 0)) {
+    if (app_mode_ && interrupted &&
+        (g_log.line_count() == 0 || calc_api_canvas_owns_display() != 0)) {
         exit_app();
         return;
     }
