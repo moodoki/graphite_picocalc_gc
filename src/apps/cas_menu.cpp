@@ -13,7 +13,6 @@ namespace {
 
 constexpr int kTopY = 44;
 constexpr int kRowH = 28;
-constexpr int kSoftkeyY = 300;
 
 struct CasOp {
     const char* label;   // menu row text
@@ -78,16 +77,14 @@ void CasMenuScreen::render(gfx::Framebuffer& fb) {
     for (int i = 0; i < kOpCount; ++i) {
         const int y = kTopY + i * kRowH;
         if (i == sel_) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4,
-                         platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4, ui::kSelectBg);
         }
         char line[32];
         std::snprintf(line, sizeof(line), "%d: %s", i + 1, kOps[i].label);
         font.draw_string(fb, 24, y, line, i == sel_ ? kWhite : kGrayLine);
     }
 
-    fb.fill_rect(0, kSoftkeyY, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
-    font.draw_string(fb, 2, kSoftkeyY + 4, "1-6/ENTER:INSERT ESC:BACK", kGrayLine);
+    ui::draw_hint_bar(fb, "1-6/ENTER:INSERT ESC:BACK");
 }
 
 CasMenuScreen& cas_menu() {

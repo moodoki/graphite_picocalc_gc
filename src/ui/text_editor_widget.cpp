@@ -369,7 +369,7 @@ void TextEditorWidget::render(gfx::Framebuffer& fb) {
     // The modal prompt replaces the softkey bar outright.
     if (prompt_.active()) {
         fb.fill_rect(0, bar_y, platform::kScreenW, kSoftkeyBarH,
-                     platform::Color::from_rgb(30, 30, 30));
+                     ui::kBarBg);
         prompt_.render(fb, 2, bar_y + 2, platform::kScreenW - 4, font);
         return;
     }
@@ -385,7 +385,7 @@ void TextEditorWidget::render(gfx::Framebuffer& fb) {
         // Aligned to the text row grid so it covers the last line
         // cleanly rather than straddling two.
         const int band_y = kTextTop + (rows - 1) * fh;
-        fb.fill_rect(0, band_y, platform::kScreenW, fh, platform::Color::from_rgb(30, 30, 30));
+        fb.fill_rect(0, band_y, platform::kScreenW, fh, ui::kBarBg);
         font.draw_string(fb, 2, band_y, status_, exit_armed_ ? kRed : kGreen);
     }
 

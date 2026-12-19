@@ -369,7 +369,7 @@ void HelpScreen::render(gfx::Framebuffer& fb) {
     }
 
     const int sk = platform::kScreenH - 20;
-    fb.fill_rect(0, sk, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
+    fb.fill_rect(0, sk, platform::kScreenW, 20, ui::kBarBg);
     font.draw_string(fb, 2, sk + 4, "LT/RT:TAB  UP/DN:SCROLL  ESC:BACK", kGrayLine);
 }
 

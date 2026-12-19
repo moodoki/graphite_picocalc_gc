@@ -1305,14 +1305,9 @@ bool GraphScreen::handle_key(const platform::KeyEvent& ev) {
     // Alt+F5 split; -/= zoom out/in.
     switch (ev.key) {
         case Key::kF1:
-            push_mode_editor();
-            return true;
         case Key::kF2:
-            ui::screen_manager().push(&window_screen());
-            return true;
         case Key::kF3:
-            ui::screen_manager().push(&mode_screen());
-            return true;
+            return handle_global_fkeys(ev);
         case Key::kF4:  // Toggle trace
             if (trace_.active) {
                 trace_.active = false;
@@ -1573,15 +1568,7 @@ void GraphScreen::render(gfx::Framebuffer& fb) {
         ui::draw_status_bar(fb, title);
     }
 
-    const char* editor_key = "Y=";
-    if (mode() == graph::Mode::kParametric) {
-        editor_key = "PAR";
-    } else if (mode() == graph::Mode::kPolar) {
-        editor_key = "R=";
-    } else if (mode() == graph::Mode::kSeq) {
-        editor_key = "u=";
-    }
-    const char* const keys[6] = {editor_key, "WIN", "MODE", "TRC", "TBL", "CALC"};
+    const char* const keys[6] = {mode_editor_label(), "WIN", "MODE", "TRC", "TBL", "CALC"};
     ui::draw_softkeys(fb, keys);
 }
 

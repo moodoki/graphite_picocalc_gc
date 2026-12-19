@@ -187,7 +187,7 @@ void ModeScreen::render(gfx::Framebuffer& fb) {
     for (int i = 0; i < kNumRows; ++i) {
         const int y = kTopY + i * kRowH;
         if (i == selected_) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH, platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH, ui::kSelectBg);
         }
         font.draw_string(fb, 12, y, rows[i][0], kWhite);
         font.draw_string(fb, platform::kScreenW - 12 - font.text_width(values[i]), y, values[i],

@@ -94,7 +94,7 @@ void SplitScreen::render(gfx::Framebuffer& fb) {
     // row 0 -- so a status notice (Alt+P's "Saved ...") is shown here
     // instead, or the screenshot would be saved without a word.
     const int sk = platform::kScreenH - 20;
-    fb.fill_rect(0, sk, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
+    fb.fill_rect(0, sk, platform::kScreenW, 20, ui::kBarBg);
     bool notice_ok = true;
     if (const char* notice = ui::current_notice(notice_ok)) {
         font.draw_string(fb, 2, sk + 4, notice, notice_ok ? kGreen : kRed);
