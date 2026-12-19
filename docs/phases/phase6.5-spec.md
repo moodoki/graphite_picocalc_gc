@@ -1,9 +1,8 @@
 # Phase 6.5 Spec: Polish — efficiency, latency and latent traps
 
 **Prerequisite phases**: none structurally. Every package below stands on the
-code as it is at `1320862` (branch `fix/boot-wedge-diagnostics`, 2026-08-30).
-Packages that touch `src/platform/boot_trace.cpp` or `src/main.cpp`'s bring-up
-should wait for D101's soak to merge.
+code as it is at `1912c00` (`main`, 2026-12-20 — refreshed after `v0.5.1`,
+`v0.5.2`, and code-review Tasks 1–3, #88–#90).
 
 **Scope**: A whole-codebase review turned into **independent work packages**.
 It covers three things: hardware resources (static SRAM, stack, PSRAM traffic,
@@ -18,21 +17,19 @@ or scheduled. It is built so that **any package can be taken alone, in any
 order, or dropped**. Where one package makes another cheaper, §2 says so, but
 no package requires another.
 
-**Sequencing (developer call, 2026-09-15): do this before further feature
-work.** That means before 6.4.5 (SDL), 6.3, the 6.1 and 6.2 candidates, and
-the open `type:feature` issues. Three reasons. **Headroom:** Pico 1 has ~14 KB
-of static SRAM left, and every feature spends from it. **Latency:** several
-issues (#18, #21, #41, #49) would build on screens whose redraw and dirty-band
-behaviour this phase fixes (6.5.3, 6.5.9). **Traps:** the traps here get more
-expensive with every owner a feature adds to a shared buffer or a persisted
-format (6.5.1, 6.5.2, 6.5.6). The packages stay individually adoptable. The
-order is a priority over feature work, not a requirement to finish all of
-6.5 first.
+**Sequencing (refreshed 2026-12-20, originally 2026-09-15): adopt selected
+packages ahead of further feature work.** The original SRAM crisis is resolved
+— after #89/#90, Pico 1 has **46 KB** free and Pico 2 has **56 KB** free — so
+the case for doing Phase 6.5 work before new features now rests on three
+remaining things: **correctness & durability** (6.5.1, 6.5.2, 6.5.7, 6.5.8),
+**Pico 1 latency** (6.5.3), and **shared foundations & CI gates** (6.5.0,
+6.5.9). Issues #18, #21, #41 and #49 still benefit from landing 6.5.3 and 6.5.9
+first. The packages stay individually adoptable rather than a requirement to
+finish all of 6.5 before new work.
 
-**Branch note**: written against `fix/boot-wedge-diagnostics` at `1320862`,
-which carries D101's `boot_trace` work that `main` does not have yet. Tasks
-citing `boot_trace.cpp` or the new bring-up lines in `main.cpp` (6.5.5.2,
-6.5.5.3) apply once that branch merges.
+**Branch note**: originally written against `fix/boot-wedge-diagnostics` at
+`1320862`. D101's `boot_trace` work has since merged into `main` (`v0.5.1`,
+#79 closed), so 6.5.5.2 and 6.5.5.3 no longer wait on a soak branch.
 
 **Sub-phase numbering**: dotted. Polish was never part of Phase 6's goals; it
 turned up once the feature set stopped moving. 6.1 and 6.2 are reserved
@@ -45,31 +42,36 @@ and apps; scripting, host build and CI; bug history against current code).
 Each finding cites code that was read, not inferred. The findings that carry
 the most weight were re-checked against the source before this was written.
 Two findings were dropped for contradicting the recorded decisions (§5).
-**Line numbers are as of `1320862`** and will drift.
+**Original line numbers were as of `1320862`** and will drift (specific sites
+touched by #88–#90 have been updated for `1912c00`).
 
 ---
 
 ## 1. What the review found, in one page
 
-**Measured baseline** (`scripts/size-report.sh` against the 2026-08-30
-builds, whose Pico 1 figure matches D101's post-change number exactly):
+**Measured baseline** (`scripts/size-report.sh` against `main` at `1912c00`,
+2026-12-20):
 
 | | static SRAM | free | largest stack frame |
 |---|---|---|---|
-| Pico 1 | 246,864 / 262,144 B | **~14 KB** | `eigen_core` 1,248 B |
-| Pico 2 | 499,432 / 524,288 B | ~24 KB | — |
+| Pico 1 | 214,296 / 262,144 B | **46 KB** | `medmed_fit` 808 B (`two_way_long_needle` 1,072 B; `eigen_core` 416 B) |
+| Pico 2 | 466,296 / 524,288 B | **56 KB** | `migrate_legacy_files` 780 B (`two_way_long_needle` 1,052 B) |
 
-Several recorded comfort margins predate this number and are stale. D35 sized
-the stat-plot caches against "~76 KB headroom". That number is now 14 KB.
+The original 2026-08-30 baseline (`246,864 B` / ~14 KB free, `eigen_core`
+1,248 B; Pico 2 `499,432 B` / ~24 KB free) was recovered by code-review Tasks
+1–3 (#88–#90, `docs/codereview_2026-12-19.md`), which also fixed
+`size-report.sh`'s `.data` symbol blind spot and moved `Storage::*` `FIL`
+buffers off the stack (`FF_FS_TINY = 1`, 576 B → 64 B).
 
 **Five themes recur across slices**, and the packages are grouped by them
 rather than by directory:
 
-1. **Invariants that live only in comments.** Examples: the `kCompute`
-   arena's one-owner rule, `Framebuffer::bind()`, `io_scratch`,
-   `scratch_pixels()`, the "valid until next `run()`" `Value` lifetime, and
-   the watchdog register, which now has three uncoordinated owners. All are
-   true today. None is checked, and each phase adds owners.
+1. **Invariants that live only in comments.** `kCompute`'s one-owner rule is
+   now debug-checked (`math::scratch::ComputeLease`, #89), but
+   `Framebuffer::bind()`, `io_scratch`, `scratch_pixels()`, the "valid until
+   next `run()`" `Value` lifetime, and the watchdog register (three
+   uncoordinated owners) remain comment-only. All are true today. None is
+   checked, and each phase adds owners.
 2. **D53's fix was applied to one call site, not to the pattern.** Loops
    calling `get()`/`cget()`/`set()` per element on PSRAM arrays are still
    live in at least eight places. One of them (`dot`/`norm`) was written
@@ -111,23 +113,24 @@ removes a real user-facing failure:
 | **6.5.3** | Strip-render and dirty-band latency | 7 | ~16 h | pico1 | #49 |
 | **6.5.4** | Compute latency — algorithms and caching | 6 | ~16 h, +L stretch | both | #15 / #16 decision |
 | **6.5.5** | Liveness — interrupt, watchdog, stack gates | 4 | ~12 h | both | #54, #55 |
-| **6.5.6** | Comment invariants become debug asserts | 7 | ~14 h | both | 6.5.2, #14 |
+| **6.5.6** | Comment invariants become debug asserts | 5 remaining (2 done: .1, .6) | ~10 h | both | 6.5.2, #14 |
 | **6.5.7** | Nothing disappears silently | 4 | ~6 h | both | #47, 6.3 |
 | **6.5.8** | Input validation and numeric edges | 4 | ~7 h | both | — |
 | **6.5.9** | Shared UI components that unblock issues | 4 | ~14 h | both | #18, #21, #41, #49, #51 |
-| **6.5.10** | SRAM reclaim, idle power, SD throughput | 5 | ~14 h | pico1 / both | 6.2, 6.3 |
+| **6.5.10** | SRAM reclaim, idle power, SD throughput | 3 remaining (2 done: .1, .2) | ~10 h | pico1 / both | 6.2, 6.3 |
 | **6.5.11** | Behavioural tests at the seams | 5 | ~16 h | host | 6.5.1, 6.5.5 |
 | **6.5.12** | Readiness notes for planned features + doc drift | 6 | ~6 h | — | 6.1, 6.2, 6.3, 6.4.5, #20, #22 |
 
-**Total ~155 h** if everything were taken, which is not the expectation.
+**Total ~145 h** across **64 remaining** tasks (4 completed in #88–#90) if
+everything were taken, which is not the expectation.
 
 **Soft ordering, not gates:**
 
 - 6.5.0 first if anything is taken. Its timing probe (6.5.0.4) gives the
   latency packages a "before" number.
 - 6.5.11.1 (persistence round-trip tests) before 6.5.1's write-path changes.
-- 6.5.6.1 (arena owner guard) makes 6.5.2's chunked rewrites safer to review,
-  because several of them borrow `scratch::compute_region()`.
+- 6.5.6.1's `ComputeLease` arena owner guard is already in place (#89), so
+  6.5.2's chunked rewrites can borrow `scratch::compute_region()` safely now.
 - 6.5.5.1 and 6.5.5.2 share the same checkpoint sites. Doing them together
   costs about one and a half times one of them, not twice.
 
@@ -147,9 +150,9 @@ board crashed. Both are only caught today by a script nobody is forced to run.
 
 | id | task | eff | done when |
 |---|---|---|---|
-| 6.5.0.1 | **Size gate** in `.github/workflows/build.yml`, per board. Run `size-report.sh`, fail below a free-SRAM floor (proposal: 8 KB Pico 1, 12 KB Pico 2), and upload the report as an artifact | S | A throwaway 8 KB static array fails the job |
-| 6.5.0.2 | **Stack-frame baseline.** Commit the "frames >= 512 B" list and fail on any new symbol over a ceiling (proposal: 1,536 B; largest today is 1,248 B). This is the static half of D47/D48, and `CMakeLists.txt:187-196` already says so | M | A 2 KB stack local in any `src/` function fails CI; a legitimate addition is a one-line baseline bump |
-| 6.5.0.3 | **Finish the lint job.** Add `scripts/check-text-fits.py` (no toolchain needed) and clang-tidy to CI's `lint` job, which today runs clang-format only (`build.yml:76-98`). 6.4.6 names clang-tidy as still missing. Dry-run first to size the backlog; land it non-blocking, then flip | S+M | Both run on every PR; clang-tidy is blocking once the backlog is zero |
+| 6.5.0.1 | **Size gate** in `.github/workflows/build.yml`, per board. Run `size-report.sh` (`.data` symbol blind spot fixed in #89), fail below a free-SRAM floor (proposal: 24 KB Pico 1, 32 KB Pico 2), and upload the report as an artifact | S | A throwaway 24 KB static array fails the job |
+| 6.5.0.2 | **Stack-frame baseline.** Commit the "frames >= 512 B" list and fail on any new symbol over a ceiling (proposal: 1,024 B for `src/` or 1,280 B overall; largest `src/` frame today is `medmed_fit` 808 B, newlib `two_way_long_needle` is 1,072 B, and `eigen_core` is down to 416 B). This is the static half of D47/D48, and `CMakeLists.txt:187-196` already says so | M | A 2 KB stack local in any `src/` function fails CI; a legitimate addition is a one-line baseline bump |
+| 6.5.0.3 | **Finish the lint job.** Add `scripts/check-text-fits.py` (no toolchain needed) and clang-tidy to CI's `lint` job, which today runs clang-format only (`build.yml:76-98`). 6.4.6 names clang-tidy as still missing. Clear #71's LLVM 23 clang-tidy backlog (135 findings) first; land it non-blocking, then flip | S+M | Both run on every PR; clang-tidy is blocking once #71 is closed |
 | 6.5.0.4 | **Latency probe.** A `PICOCALC_TIMING` build option that logs key-event → last-SPI-push-complete in µs over serial, driven by the Phase 5.1 injection harness. Record one baseline table: home keystroke, Notepad keystroke, graph zoom, table 1-row scroll, WINDOW field commit, both boards. **Every latency task below cites this table** | M | `docs/notes/measurements/phase6.5/baseline.md` exists with both boards |
 | 6.5.0.5 | **Sanitised host job.** `-fsanitize=address,undefined` variant of `host-tests.sh` and `graphite-shot`, non-blocking at first, with vendored C blocklisted if noisy. Would have flagged the `Viewport` cast (6.5.8.1) and the `%s` read (6.5.7.4) | S | Job runs; any finding is filed or fixed |
 
@@ -245,9 +248,9 @@ instead of a testdrive.
 | id | task | eff | done when |
 |---|---|---|---|
 | 6.5.5.1 | **ESC reaches long `calc.*` bindings.** `picocalc_py_interrupt_requested()` is polled only in the bytecode hook (`mp_port.c:54-58`) and in `wait_key`/`input`. A script inside `calc.solve`, `calc.inverse`/`rref` on a large matrix, or `calc.graph_integral` cannot be stopped until that C call returns. Add a `CalcInterruptFn` hook shaped like `calc_api_set_stack_hook` (a flag read, never a call into MicroPython, so D74 holds), polled at iteration points in `numeric_solve`, `analyze_integral`, `eigen_core`, `rref` and `inverse`, returning `kCalcInterrupted` → `KeyboardInterrupt`. **Measure first**: if the worst case is under ~150 ms on Pico 1, defer | M | ESC during `calc.inverse` of a 32x32 on Pico 1 returns within ~100 ms |
-| 6.5.5.2 | **Watchdog after boot.** `boot_trace_end()` (`boot_trace.cpp:109-115`) disarms the only watchdog, and nothing re-arms it. The PSRAM PIO/DMA waits that D10 and D101 both suspect (`psram_spi.h:126-134,171-255`, no timeout) then run unguarded for the whole session. Re-arm a coarse watchdog, fed from the main loop, the VM hook, and **the same checkpoint sites as 6.5.5.1**. Caution: the RP2040 maximum is ~8.3 s, and a 99x99 soft-float inverse may legitimately exceed that between checkpoints, so bench the worst legitimate gap before choosing the timeout. **After D101's soak merges** | M | An injected hang in `Psram::read` post-boot reboots with a crash record; a 99x99 inverse on Pico 1 does not |
-| 6.5.5.3 | **One owner for the watchdog register.** `run_psram_bulk_test()` (`main.cpp:106-107`, `:167-168`) arms at 2 s and then clears `WATCHDOG_CTRL_ENABLE_BITS` directly, underneath `boot_trace`'s 5 s guard. It is harmless only because it runs last in `run_self_tests()`. Route it through a `boot_trace` tighten/restore API. With 6.5.5.2 there would be four stakeholders (fault, boot_trace, bulk test, runtime), so this should come first | S | A hang injected in a hypothetical step after the bulk test still reboots (D101's "an escape hatch never fired is a guess") |
-| 6.5.5.4 | **Stack gate for `convert()` via `calc.eval`.** `calc_api.cpp:311-326` gates `solve()` on `kSolveStackNeed`, because not gating was measured to hang (2026-08-15). Three lines later, `unitexpr::substitute` (a 416 B frame, calling `eval_field` → `Engine::compile`, 280 B) has no gate, and `convert()` is absent from the measured table at `:76-93`. Measure top level and one Python function deep with `-DPICOCALC_STACK_PROBE=ON` (D76); add `kConvertStackNeed` if needed | S | Probe numbers recorded in the `:76-93` table; gate added or its absence justified |
+| 6.5.5.2 | **Watchdog after boot.** `boot_trace_end()` (`boot_trace.cpp:109-115`) disarms the only watchdog, and nothing re-arms it. The PSRAM PIO/DMA waits that D10 and D101 both suspect (`psram_spi.h:126-134,171-255`, no timeout) then run unguarded for the whole session. Re-arm a coarse watchdog, fed from the main loop, the VM hook, and **the same checkpoint sites as 6.5.5.1**. Caution: the RP2040 maximum is ~8.3 s, and a 99x99 soft-float inverse may legitimately exceed that between checkpoints, so bench the worst legitimate gap before choosing the timeout | M | An injected hang in `Psram::read` post-boot reboots with a crash record; a 99x99 inverse on Pico 1 does not |
+| 6.5.5.3 | **One owner for the watchdog register (partially done in #88).** `run_psram_bulk_test()` now preserves and restores `boot_trace`'s armed state instead of clearing `WATCHDOG_CTRL_ENABLE_BITS` unconditionally, but still touches `watchdog_hw` directly. Route it through a `boot_trace` tighten/restore API before 6.5.5.2 adds a runtime owner | S | A hang injected in a hypothetical step after the bulk test still reboots (D101's "an escape hatch never fired is a guess") |
+| 6.5.5.4 | **Stack gate for `convert()` via `calc.eval`.** `calc_api.cpp:345-360` gates `solve()` on `kSolveStackNeed`, because not gating was measured to hang (2026-08-15). Three lines later, `unitexpr::substitute` (**672 B** frame on Pico 1 / **652 B** on Pico 2 after #90's innermost-first refactor — nearly matching `solveexpr::substitute`'s 696 B, and calling `eval_field` → `Engine::compile`, 280 B) has no gate, and `convert()` is absent from the measured table at `:76-93`. #89 already added probed `stack_room()` gates to 9 other bindings, leaving `convert()` as the unmeasured outlier. Measure top level and one Python function deep with `-DPICOCALC_STACK_PROBE=ON` (D76); add `kConvertStackNeed` if needed | S | Probe numbers recorded in the `:76-93` table; gate added or its absence justified |
 
 ### 6.5.6 Comment invariants become debug asserts
 
@@ -257,12 +260,12 @@ finds out from a test, not from wrong numbers on a board.
 
 | id | task | eff |
 |---|---|---|
-| 6.5.6.1 | **`kCompute` arena owner guard** — `scratch::enter(Owner)`/`leave()` RAII, asserting unclaimed. Scoped and deferred in `pre-phase5-review.md:132-140`. Since then, CAS's pool and 5.2's list-broadcast staging (`unified_vm.cpp:198-221`, with its own hand-derived argument at `:206-217`) became co-owners. `scratch.hpp:30-35` is still a comment | M |
+| 6.5.6.1 | **Done (#89): `kCompute` arena owner guard** — nesting-aware `math::scratch::ComputeLease` RAII (`#ifndef NDEBUG`) in `src/math/scratch.{hpp,cpp}`, deployed across CAS, stats, infer, matrix, `unified_vm`, `stat_plot`, and `render::g_pool` | M |
 | 6.5.6.2 | **Owner tags on `Framebuffer::bind()`, `gfx::scratch_pixels()` and `io_scratch`** (`framebuffer.hpp:73-89`, `:113-121`; `io_scratch.hpp:21-37`). The 6B.8 script canvas is named in two of those comments as an owner checked by hand | S |
 | 6.5.6.3 | **`Value` generation counter** — list and matrix `Value`s carry the temp pool's generation; a debug accessor asserts it matches. Enforces `unified_eval.hpp:340-344`'s "valid until next `run()`" before 5.2's anticipated extra callers arrive, and is a cheap interim for #14's P5/P6 | M |
 | 6.5.6.4 | **`calc_api` busy guard as RAII.** Fifteen hand copies of `if (g_in_call) return kCalcBusy; g_in_call = true; … g_in_call = false;` (`calc_api.cpp:509-562`, `704-746`, `1017-1142`). One missed copy on a new binding reopens the GC-finalizer re-entry hazard `:36-46` explains | S |
 | 6.5.6.5 | **`ScopedVar` for sweep variables.** `graph_screen.cpp` hand-saves and restores `x`/`t`/theta around each sweep (`:371/393`, `:401/438`, `:446/478`). A future early `return` between the two leaves a stray value in the global engine that the home screen then reads | S |
-| 6.5.6.6 | **`calc_matrix_in` validates before mutating** (`mp_calc_module.c:443-462`). `calc_api_mat_begin` resizes the shared `g_mat_scratch` (up to 99x99, PSRAM) before `cols > CALC_CHUNK` (32) is checked. Move the width check above it; it only needs `cols`, already known at `:452`. D74's rule, inside one glue function | S |
+| 6.5.6.6 | **Done (#88, `b8b65b4`): `calc_matrix_in` validates before mutating** (`mp_calc_module.c:453-457`). `cols > CALC_CHUNK` (32) is now checked before `calc_api_mat_begin()` resizes `g_mat_scratch` | S |
 | 6.5.6.7 | **Shared constants for twinned magic numbers.** `CALC_DIR_WINDOW 4` (`mp_calc_module.c:894`) and `DirEntry buf[4]` (`micropython_embed.cpp:267`) are linked only by a comment, and the 4 KB stack measurement at `mp_calc_module.c:868-879` depends on them being equal. Move the constant into `calc_api.h` or `static_assert` the match | S |
 
 ### 6.5.7 Nothing disappears silently
@@ -272,7 +275,7 @@ finds out from a test, not from wrong numbers on a board.
 | 6.5.7.1 | **Editor load/new confirm.** `F4` calls `buf_.clear()` unconditionally (`text_editor_widget.cpp:257-265`); `F3` goes to `load()`, which clears first (`:108-141`). `ESC` alone has the two-press "Unsaved!" guard (`:227-233`). One `confirm_discard()` helper for all three. `F1`'s save-then-run stays as it is | S |
 | 6.5.7.2 | **File browser past 32 entries.** `kMaxEntries = 32` (`files_screen.hpp:48`); `list_dir`'s `skip` pagination exists (`storage.cpp:170-195`) and is never passed. A 40-file folder shows 32 with no hint, and the rest cannot be opened, renamed or moved. **S**: show "32+" in the counter (`:605-611`). **M**: paginate, keeping #46's sort order across pages | S/M |
 | 6.5.7.3 | **Text load past 256 lines.** `insert_newline` refuses past `kMaxLines` (`text_buffer.cpp:127-130`, with a test), but `append_text` — the load path (`:39-61`) — does not. `reindex` stops recording starts (`:15-23`), so lines past 255 are unreachable and rendered corrupt. Refuse with the existing "truncated" message, or copy `OutputLog::reindex`'s drop-oldest approach (`output_log.cpp:31-64`) | S |
-| 6.5.7.4 | **Silent caps on registries and loaders.** `kMaxSdApps = 16` breaks silently (`app_registry.hpp:55`, `sd_app_scan.cpp:114-116`): report "+N more" on the launcher/diag line, which matters more once 6.3 adds tiles. **Plus** `named_lists_persist.cpp:124`: `snprintf("%s", img.names[i])` from an on-disk `char[6]` with no guaranteed NUL is an out-of-bounds read on a corrupt index; use `"%.*s"` and add a host test with an unterminated name | S |
+| 6.5.7.4 | **Silent caps on registries and loaders.** `kMaxSdApps = 16` breaks silently (`app_registry.hpp:55`, `sd_app_scan.cpp:114-116`): report "+N more" on the launcher/diag line, which matters more once 6.3 adds tiles. **Plus** `named_lists_persist.cpp:81`: `snprintf("%s", img.names[i])` from an on-disk `char[6]` with no guaranteed NUL is an out-of-bounds read on a corrupt index; use `"%.*s"` and add a host test with an unterminated name | S |
 
 ### 6.5.8 Input validation and numeric edges
 
@@ -285,8 +288,11 @@ finds out from a test, not from wrong numbers on a board.
 
 ### 6.5.9 Shared UI components that unblock issues
 
-6.4.8 generalised the status and softkey bars and closed #61–#63 and #65.
-The same duplication, one level up, is the list or menu screen.
+6.4.8 generalised the status and softkey bars and closed #61–#63 and #65. #90
+also consolidated `ui::draw_hint_bar()`, shared chrome constants,
+`apps::handle_global_fkeys()`, `apps::mode_editor_label()`, and
+`apps::cycle_list_ref()`. The same duplication, one level up, is the list or
+menu screen, plus the remaining helpers and guards below.
 
 | id | task | eff | unblocks |
 |---|---|---|---|
@@ -299,8 +305,8 @@ The same duplication, one level up, is the list or menu screen.
 
 | id | task | eff | boards |
 |---|---|---|---|
-| 6.5.10.1 | **SinReg accumulator into the compute region.** `static calc_t acc[64][7]` in `sinusoid_fit` (`stats.cpp:761-762`) is **3,584 B of permanent bss** for one of ten regression types. The same file overlays its other buffers on `scratch::compute_region()` (`stats.cpp:17-26`), with ~16 KB of that region unused by stats. Do this after 6.5.6.1, so the overlay is guarded | S | pico1: **−3.6 KB of 14 KB free** |
-| 6.5.10.2 | **Graph cache audit against 14 KB, not 76 KB.** `graph_screen()::instance` is 12,944 B; the stat-plot module statics (`stat_plot.cpp:42-83`: `g_points` 10,116, `g_buf_x`/`g_buf_y` 2,048 each, `g_tmp_px`/`g_tmp_py` 1,600 each, `g_cache` 1,152) total ~18.6 KB. Candidates: is `kMaxCurvePoints = 340` per parametric slot still right, and can stat-plot staging (`g_buf_*`, `g_tmp_*`) borrow the compute region between recomputes? Measure-and-decide; record which caches stay and why | M | pico1 |
+| 6.5.10.1 | **Done (#89): SinReg accumulator into the compute region.** `sinusoid_fit::acc` and `bs` moved into `scratch::compute_region()` (−3,584 B SRAM, −512 B stack), guarded by `ComputeLease` | S | pico1: −3.5 KB |
+| 6.5.10.2 | **Done / Superseded (#89): Graph cache audit.** `GraphScreen::PlotCache` is now unioned (−4,480 B; `graph_screen()::instance` is **8,464 B**, down from 12,944 B) and `stat_plot` scratch (`g_buf_x/y`, `g_tmp_px/py`) overlays `compute_region()` with boxplot outliers cached in `g_points` (−7,296 B; remaining `g_points` + `g_cache` = **11,268 B**). Total #89 reclaim was −32.6 KB (46 KB / 56 KB free), so shrinking `kMaxCurvePoints = 340` is no longer needed | M | pico1 |
 | 6.5.10.3 | **Idle yield.** The main loop (`main.cpp:548-976`) and `power.cpp` `tick()` never `__wfi()` or sleep, so core 0 spins at full clock (200 MHz on Pico 1) even in soft-sleep. D38 scoped out *deep* sleep, not this. Add a bounded `sleep_us(1000)` or `best_effort_wfe_or_timeout` when nothing is dirty and no I2C transfer is in flight. **Bench current draw** before and after; check key repeat and USB CDC are unaffected | M | both |
 | 6.5.10.4 | **Multi-block SD transfers.** `sd_card.cpp:216-269` issues only CMD17/CMD24, and `sd_diskio.cpp:26-48` loops per sector. Add CMD18/CMD25 for `count > 1`. It shortens every graph-state write and every large list or matrix load; time a 6.5 KB save before and after | M | both |
 | 6.5.10.5 | **Home history memory, recorded not changed.** `home_screen()::instance` is 7,692 B (`kMaxHistory = 50` x `Entry{expr[96], result[48]}`). No action; note the per-entry cost in `config.hpp` beside `kHistorySize` so a "keep more history" request is priced correctly | S | pico1 |
@@ -312,7 +318,7 @@ from. The host infrastructure to fix that already exists and gates nothing.
 
 | id | task | eff |
 |---|---|---|
-| 6.5.11.1 | **Persistence round-trip suite.** No host test calls `platform::storage()` save and load; `grep` finds only a counting hook in `test_calc_api.cpp:216-247`. Five formats (`var_store`, `lists_persist` PCL2, `matrices_persist` PCM2, `graph_persist` PCG6, `named_lists_persist` PCN1) against `storage_posix.cpp` in a temp `PICOCALC_HOME`: round-trip equality, corrupt magic, truncated file, unterminated strings. **Land before 6.5.1** | M |
+| 6.5.11.1 | **Persistence round-trip suite.** #90 extracted shared `PCL2` `list_io` with unit tests and added `graph_persist` validation, but no full host suite covers all five formats (`var_store`, `lists_persist` PCL2, `matrices_persist` PCM2, `graph_persist` PCG6, `named_lists_persist` PCN1) against `storage_posix.cpp` in a temp `PICOCALC_HOME`: round-trip equality, corrupt magic, truncated file, unterminated strings. **Land before 6.5.1** | M |
 | 6.5.11.2 | **D77 fragmentation fixture.** The interpreter's self-rebuild (`micropython_embed.cpp:395-435`, threshold `kMinCompileBytes = 1024`) was found by accident on hardware and has no test. `test_calc_api` never links the VM. Run D77's own 400-iteration string loop through `graphite-shot --run`, then assert a following `--eval` succeeds and the rebuild message fires | S |
 | 6.5.11.3 | **Gated `graphite-shot` assertions.** CI's `host-render` checks only that the home screen renders a valid, deterministic PPM. Add a small stable set: `--eval "2+2"` gives `4`; one `examples/apps/` script exits 0; `calc.det` of a 40-column list raises cleanly (exercises 6.5.6.6); one keyscript against a committed PPM | M |
 | 6.5.11.4 | **Differential evaluator corpus.** tinyexpr (`functions.cpp`) still drives the graph, table, solver, DIST and slot editor; the unified VM re-derives D46's angle wrapper independently (`unified_vm.cpp:45-77`). `test_unified.cpp:585-589` checks angle mode for the unified side only. Run one expression list through `engine()` and `unified::eval` in both angle modes and assert agreement. **Check the harness by temporarily reverting D46's `m_sin` wrapper**: it must fail. Discharged if #16 retires tinyexpr | M |
@@ -327,9 +333,9 @@ or issue, or a small doc fix, so the finding isn't rediscovered later.
 |---|---|---|
 | 6.5.12.1 | **6.4.5's `platform::Sound` seam, shaped for 6.2.** A blocking `tone(freq, ms)` is the natural minimum for 6.4.5, and §9.4's PCM sampler (`phase6-spec.md:2068-2091`) needs a DMA-paced fill callback. Define the seam as a small queue or fill callback now, driving one tone through it, so 6.2 extends it instead of replacing it. Add a note in `phase6.4-spec.md` §3.4 | S |
 | 6.5.12.2 | **6.3's flash-write quiesce as a reusable helper.** `phase6.3-spec.md:260-267` R1 already cites D10's `__not_in_flash_func` precedent. When 6.3.0's spike is built, make "quiesce core 1 and PSRAM, then run RAM-resident" a `platform::` helper rather than a one-off. Add a note in R1 | S |
-| 6.5.12.3 | **Headroom is re-measured, never cited, at scoping time** for 6.1, 6.2 and 6.3. 6.3 cites "15 KB / 24 KB" (2026-08-16) and today's figure is 14 / 24; there is no drift yet, but D69 shows it goes stale silently. 6.5.0.1 makes this automatic; until then, add one line to each draft spec's preconditions | S |
-| 6.5.12.4 | **Issue notes.** On **#22** (3D), say it is Pico-2-only through the `kUseFullFramebuffer` seam: the 2D column caches and `Plotter` have no depth, and Pico 1 has 14 KB. On **#20** (crosshair), `draw_trace` already holds `px, py` (`graph_screen.cpp:1106-1110`), so it is one guarded `draw_hline` and stays idempotent. On **#49**, highlighting must cache per-line token colours in `on_key`, not tokenise in `render()`, which runs 40x per frame on Pico 1 (`text_editor_widget.cpp:345-353` draws everything `kWhite` today). On **#21**, neither `TextBuffer` nor `InputLine` has a selection anchor and no clipboard exists; scope it as a shared clipboard plus an anchor in both widgets, never per screen | S |
-| 6.5.12.5 | **Doc drift.** `docs/architecture.md:26,142` document `platform::Audio`/`audio.hpp`, which does not exist (6.4.5 confirms). `fault.hpp:11-18` describes watchdog scratch registers, but `fault.cpp:27-40` uses a 44 B `__uninitialized_ram` record. `pre-phase5-review.md` cites ArrayStore at 28x2 KB (~57 KB), superseded by D70 (`kSlabCount = 14`, 28,844 B); add a forward pointer | S |
+| 6.5.12.3 | **Headroom is re-measured, never cited, at scoping time** for 6.1, 6.2 and 6.3. 6.3 cites "15 KB / 24 KB" (2026-08-16); at `1912c00` it is **46 KB / 56 KB**. D69 shows figures go stale silently in both directions. 6.5.0.1 makes this automatic; until then, add one line to each draft spec's preconditions | S |
+| 6.5.12.4 | **Issue notes.** On **#22** (3D), say it is Pico-2-only through the `kUseFullFramebuffer` seam: the 2D column caches and `Plotter` have no depth, and a 320x320 depth/framebuffer exceeds Pico 1's 46 KB free. On **#20** (crosshair), `draw_trace` already holds `px, py` (`graph_screen.cpp:1106-1110`), so it is one guarded `draw_hline` and stays idempotent. On **#49**, highlighting must cache per-line token colours in `on_key`, not tokenise in `render()`, which runs 40x per frame on Pico 1 (`text_editor_widget.cpp:345-353` draws everything `kWhite` today). On **#21**, neither `TextBuffer` nor `InputLine` has a selection anchor and no clipboard exists; scope it as a shared clipboard plus an anchor in both widgets, never per screen | S |
+| 6.5.12.5 | **Doc drift.** (#90 fixed header comment drift in `framebuffer.hpp`, `config.hpp` and `graph_persist.cpp`.) Still open: `docs/architecture.md:26,142` document `platform::Audio`/`audio.hpp`, which does not exist (6.4.5 confirms); `fault.hpp:11-18` describes watchdog scratch registers, but `fault.cpp:27-40` uses a 44 B `__uninitialized_ram` record; `pre-phase5-review.md` cites ArrayStore at 28x2 KB (~57 KB), superseded by D70 (`kSlabCount = 14`, 28,844 B) — add a forward pointer | S |
 | 6.5.12.6 | **Path-existence rule in `validate_md.py`** for source paths named in `architecture.md`'s tree, the mechanical guard for 6.5.12.5's first item, per the docs-drift lesson | S |
 
 ---
@@ -341,7 +347,7 @@ or issue, or a small doc fix, so the finding isn't rediscovered later.
   with it or not at all (6.5.1.4 records this).
 - **Watchdog false positives.** 6.5.5.2 turns a legitimately long
   computation into a reboot if a checkpoint is missing. It is gated on
-  benching the worst legitimate gap, and it lands after D101's soak.
+  benching the worst legitimate gap.
 - **Wrap vs clamp** in 6.5.9.1 changes behaviour at list ends on at least
   three screens. Treat it as a decision, not a refactor.
 - **Clip gates can drop pixels.** 6.5.3.1 and 6.5.3.5 are checked by host
@@ -361,9 +367,10 @@ or issue, or a small doc fix, so the finding isn't rediscovered later.
   sweep (6.5.2) reduces the exposure; the root cause stays with #24's
   `psram_addr_` comparison.
 - **"Revisit #38 and restore `kStripHeight = 16`."** #38 is closed by
-  measurement. `config.hpp:60-79` records the trade: 3.4% frame time, below
-  the ~6.3% originally measured, for 10,008 B (15.2 KB free vs 5.4 KB), about two thirds of remaining
-  headroom.
+  measurement. `config.hpp:60-79` records the trade: 3.4% frame time (~4.8 ms
+  on a 140 ms frame), below the ~6.3% originally measured, for 10,008 B. With
+  46 KB free on Pico 1 (#89), that spend is now affordable, but it remains a
+  weak trade compared to 6.5.3's strip-clip wins.
 - **Replacing tinyexpr, or re-vendoring it (#15 / #16).** Out of scope for a
   polish phase. 6.5.4.3 supplies the missing measurement, and 6.5.11.4
   protects agreement meanwhile.
