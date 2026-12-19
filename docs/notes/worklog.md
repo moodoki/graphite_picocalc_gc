@@ -305,6 +305,78 @@ Still to verify on hardware:
 
 ---
 
+## 2026-12-19/20 — code review, v0.5.2, 32 KB SRAM reclaim, Phase 6.5 re-evaluation, and bug-hygiene sweep
+
+Full codebase review followed by three structured remediation PRs, a patch
+release (`v0.5.2`), a roadmap re-evaluation of Phase 6.5, and a bug-hygiene
+sweep closing four long-standing issues. Everything merged cleanly into `main`
+(`6440eda`) with green CI; Pico 1 H hardware checks passed throughout (Pico 2
+remains out of service, build-only).
+
+- **Code review (`642cea0`, [#88](https://github.com/moodoki/graphite_picocalc_gc/issues/88)–[#90](https://github.com/moodoki/graphite_picocalc_gc/issues/90)):**
+  saved report in `docs/codereview_2026-12-19.md` covering parallel logic,
+  Pico 1 SRAM/stack pressure, code smells, and bug-prone regions; filed the
+  three prioritized action items as #88, #89, and #90.
+- **Task 1 / `v0.5.2` (PR #91, `998ba75`, closes #88):** bugfixes across
+  math, render, scripting, UI, and platform — including poly exponent overflow,
+  parser power depth, complex infer lists, matrix persist dims, layout-pool
+  nullptr guard, `calc_matrix_out` bounds + `calc.eval` commits +
+  `g_mat_scratch` slab leak, `DistScreen` `snprintf` overflow, `ProgramScreen`
+  output/app state, `ModeScreen` hint, `GraphScreen` up/down, `stat_plot` slab
+  leak, Core 1 display RAM entry with barriers, boot watchdog preservation, and
+  honoring global `HOME` while a Python script is running. Tagged and published
+  `v0.5.2` (Pico 1 H verified).
+- **Task 2 — SRAM & stack recovery (PR #92, `fe23a95`, closes #89):** fixed
+  `scripts/size-report.sh`'s `.data` symbol listing blind spot, eliminated
+  `libm.a` `.data` (~5.7 KB), moved `kCatalog` to `.rodata`, unioned
+  mutually exclusive `GraphScreen` plot caches, overlaid render pool /
+  `stat_plot` / `sinusoid_fit` / PSRAM-test buffers onto scratch arenas with
+  debug-checked `ComputeLease`, set `FF_FS_TINY=1` (576 B -> 64 B `FIL`
+  frames), moved `eigen_core` scratch off the stack (1,248 B -> 416 B), and
+  added D76 `stack_room` guards. Reclaimed ~32.9 KB on Pico 1 (`247,184 B` ->
+  `214,296 B`, 46 KB free) and ~33 KB on Pico 2 (`499,368 B` -> `466,296 B`,
+  56 KB free).
+- **Task 3 — consolidation & cleanup (PR #93, `1912c00`, closes #90):**
+  unified hint bar, chrome constants, F1..F5 nav, `InferScreen` named lists,
+  `key_from_char`, PCL2 list I/O, load latches/mounted checks, `GraphState`
+  validation, and `split_args` (fixing `units.cpp` nesting and parenthesized
+  splicing); aligned `0^0`, added Euler's `e` to CAS, synced reserved list
+  names, removed dead code, wrapped `ModeScreen` reboot in `platform::`, and
+  cleaned up stale comments.
+- **Phase 6.5 re-evaluation (PR #68, `2cb80a3`):** refreshed
+  `docs/phases/phase6.5-spec.md` and `ROADMAP.md` against the `1912c00`
+  baseline (4 of 68 tasks already done in #88–#90) and downgraded Phase 6.5
+  from a gating prerequisite to an on-demand Tier A / Tier B polish backlog.
+- **Bug & hygiene sweep (PR #94, `6440eda`, closes #54, #71, #77, #81; #72 left open):**
+  - `#71`: restored clean `scripts/lint.sh` (126/126 clang-tidy under LLVM 23)
+    and aligned `host/platform_host.cpp` `power::{save,load}` stubs to
+    `const platform::Storage&`.
+  - `#77`: suppressed `"No functions"` hint when a stat plot has valid data
+    (`graph::any_stat_plot_valid()`, new `tests/host/test_stat_plot.cpp`,
+    regenerated `docs-site/images/graph-scatter.png`).
+  - `#54`: treated `ESC` interrupt in Python apps as a clean stop without
+    traceback (`OutputLog::empty()` fix verified on Pico 1 H); manual
+    `raise KeyboardInterrupt` still prints a traceback.
+  - `#81`: moved the top status bar into `ScreenManager` (removed 23
+    per-screen `draw_status_bar()` calls; clip gate `kStatusBarH + 2` for
+    16 px font descenders; `SplitScreen` Option A layout; `DiagScreen` opts
+    out of permanent top bar with a 3-second temporary chrome peek on
+    `Alt+M`).
+  - `#72`: added `platform::Display::clear(Color)` and blanked the backlight
+    before `display().init()`. Brief power-on snow remains before the STM32
+    south bridge responds over I2C (vendored `pico_lcd_init()` never clears
+    ST7365P GRAM before `TFT_DISPON`); left open as a minor cosmetic quirk
+    with findings posted on #72.
+  - Hardware & size check on Pico 1 H (`f79e69b` flashed): clean serial
+    heartbeat (`psram-bulk: OK step=-1 (1KB write 231 us, read 200 us)`,
+    `stack: peak 1436 of 4096`, `slabs: peak 12 of 14, live 12, miss 0`);
+    static SRAM `214,304 B` / 46 KB free (Pico 1), `466,304 B` / 56 KB free
+    (Pico 2); 24/24 host suites (5,923 checks), 39/39 doc images match.
+    `Alt+M` peek on `diag` is flashed and ready for a quick keypad check.
+- **Backlog:** filed Smith Chart app feature request (Z/Y/dual grids,
+  cursor & live HUD, L-network/stub matching, `.s1p` Touchstone viewer
+  stretch) as [#95](https://github.com/moodoki/graphite_picocalc_gc/issues/95).
+
 ## 2026-12-18 — UART for MicroPython scoped, filed as #86 (no code)
 
 A research-only session. The question was whether MicroPython on the
