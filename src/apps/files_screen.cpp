@@ -583,8 +583,7 @@ void FileBrowserScreen::render(gfx::Framebuffer& fb) {
 
     const int bar_y = platform::kScreenH - ui::kSoftkeyBarH;
     if (prompt_.active()) {
-        fb.fill_rect(0, bar_y, platform::kScreenW, ui::kSoftkeyBarH,
-                     ui::kBarBg);
+        fb.fill_rect(0, bar_y, platform::kScreenW, ui::kSoftkeyBarH, ui::kBarBg);
         prompt_.render(fb, 2, bar_y + 2, platform::kScreenW - 4, font);
         return;
     }
@@ -619,8 +618,7 @@ void FileBrowserScreen::render(gfx::Framebuffer& fb) {
         // strip: it is wider than one softkey cell and would otherwise
         // print over the REN/MKDR labels it overlaps.
         const int sx = status_right - font.text_width(status_);
-        fb.fill_rect(sx - 2, bar_y, status_right - sx + 4, ui::kSoftkeyBarH,
-                     ui::kBarBg);
+        fb.fill_rect(sx - 2, bar_y, status_right - sx + 4, ui::kSoftkeyBarH, ui::kBarBg);
         font.draw_string(fb, sx, bar_y + 4, status_, status_is_error_ ? kRed : kGreen);
     }
 }

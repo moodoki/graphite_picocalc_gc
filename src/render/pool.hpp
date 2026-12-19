@@ -13,7 +13,6 @@ constexpr std::size_t kLayoutPoolSize = 8192;
 
 void pool_reset();
 void* pool_alloc(std::size_t bytes, std::size_t align);
-std::size_t pool_used();
 
 // ---- Scratch end (D47) ----
 //

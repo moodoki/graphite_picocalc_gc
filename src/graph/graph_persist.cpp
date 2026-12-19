@@ -5,9 +5,9 @@
 
 #include "platform/io_scratch.hpp"
 #include "platform/storage.hpp"
-#include "graph/graph_state.hpp"
 #include "math/lists.hpp"
 #include "math/named_lists.hpp"
+#include "graph/graph_state.hpp"
 
 namespace graph {
 

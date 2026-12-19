@@ -15,10 +15,10 @@ namespace {
 // Identifiers the engine/unified/CAS layers already own that the catalog and
 // constants tables don't cover.
 const char* const kReserved[] = {
-    "ans",   "theta",    "pi",     "matans", "std",   "u1",    "u2",   "v1",    "v2",    "w1",
-    "w2",    "sqrt",     "abs",    "exp",    "sinh",  "cosh",  "tanh", "ceil",  "floor", "log10",
-    "conj",  "real",     "imag",   "arg",    "atan2", "pow",   "simplify", "expand", "factor",
-    "diff",  "integ",    "solve",
+    "ans",   "theta", "pi",       "matans", "std",    "u1",   "u2",    "v1",
+    "v2",    "w1",    "w2",       "sqrt",   "abs",    "exp",  "sinh",  "cosh",
+    "tanh",  "ceil",  "floor",    "log10",  "conj",   "real", "imag",  "arg",
+    "atan2", "pow",   "simplify", "expand", "factor", "diff", "integ", "solve",
 };
 
 }  // namespace

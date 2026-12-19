@@ -65,12 +65,6 @@ double* WindowScreen::field_ptr(int i) {
     return refs[i < n ? i : n - 1].value;
 }
 
-const char* WindowScreen::field_name(int i) {
-    FieldRef refs[kMaxFields];
-    const int n = fields(refs);
-    return refs[i < n ? i : n - 1].name;
-}
-
 void WindowScreen::on_activate() {
     editing_ = false;
     // The field list depends on the graph mode; re-clamp the selection.

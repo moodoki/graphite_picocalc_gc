@@ -11,8 +11,8 @@
 | Task | Issue | Target | Status |
 |---|---|---|---|
 | **1. Safety, correctness, slab-leak & dual-core fixes** | [#88](https://github.com/moodoki/graphite_picocalc_gc/issues/88) | `v0.5.2` (`fix/codereview-v0.5.2`) | Done (v0.5.2) |
-| **2. Pico 1 SRAM & stack optimization (~26 KB SRAM + 512 B/call stack)** | [#89](https://github.com/moodoki/graphite_picocalc_gc/issues/89) | Follow-up after Task 1 | Planned |
-| **3. Parallel-logic, chrome & evaluator drift consolidation** | [#90](https://github.com/moodoki/graphite_picocalc_gc/issues/90) | Follow-up after Task 2 (coord. with #81) | Planned |
+| **2. Pico 1 SRAM & stack optimization (~26 KB SRAM + 512 B/call stack)** | [#89](https://github.com/moodoki/graphite_picocalc_gc/issues/89) | Merged (PR #92, -31.9 KB Pico 1 SRAM) | Done |
+| **3. Parallel-logic, chrome & evaluator drift consolidation** | [#90](https://github.com/moodoki/graphite_picocalc_gc/issues/90) | `refactor/codereview-task3-consolidation` | Done (pending PR) |
 
 ---
 
@@ -243,3 +243,16 @@ Completed and verified on host + connected Pico 1 H (Pico 2 builds clean; hardwa
 - Updated D76 `stack_room()` thresholds in [calc_api.cpp](../src/scripting/calc_api.cpp) from Pico 1 H `-DPICOCALC_STACK_PROBE=ON` measurements: `kEigenStackNeed = 1350`, `kFileStackNeed = 1450`, `kPersistStackNeed = 1000`, `kStatStackNeed = 1700`.
 - Host verification: 23/23 suites (5,880 checks, 0 failures) with `#ifndef NDEBUG` `math::scratch::ComputeLease` active; 38/38 doc images match in both full and strip modes.
 - Hardware verification on Pico 1 H: distributions, matrix `eigenvals`/`eigenvec`, CAS `factor`, `calc.*` file/list/store/plot/stat bindings, and 10x10 Hilbert eigenvalues all pass (peak stack 2,412..2,944 of 4,096).
+
+---
+
+## 7. Task 3 Results (Issue [#90](https://github.com/moodoki/graphite_picocalc_gc/issues/90), branch `refactor/codereview-task3-consolidation`)
+
+Consolidated duplicated chrome, navigation, platform, persistence, argument-splitting, and evaluator logic, and removed dead code:
+
+- **Chrome, F1..F5 nav, and `InferScreen` named lists:** exported `ui::kSoftkeyY`, `ui::kBarBg`, `ui::kSelectBg`, added `ui::draw_hint_bar()`, added `apps::mode_editor_label()` (fixing `kSeq` F1 labels on `HomeScreen` and `TableScreen`), `apps::handle_global_fkeys()` via `switch_to()` (eliminating `push()` stack leaks), and shared `apps::cycle_list_ref()` (enabling named lists in `InferScreen`). Split-screen status/health overlay remains scoped to [#81](https://github.com/moodoki/graphite_picocalc_gc/issues/81).
+- **Platform key mapping:** unified `platform::key_from_char()` in [key_names.cpp](../src/platform/key_names.cpp) (including operators/punctuation and `'^' -> Key::kPower`); removed the duplicate from [keyboard.cpp](../src/platform/keyboard.cpp).
+- **Persistence:** extracted shared `PCL2` list reader/writer to `src/math/list_io.{hpp,cpp}` (clearing truncated lists to match `matrices_persist.cpp`), set `loaded_` on `save()` in `ListStore`/`NamedLists`/`MatrixStore`, added `fs.mounted()` check to `var_store.cpp::load_variables()`, and added post-load validation + NUL termination to [graph_persist.cpp](../src/graph/graph_persist.cpp).
+- **Argument splitting & `units.cpp`:** extracted `math::split_args()` to `src/math/arg_split.{hpp,cpp}` shared by `solve_expr.cpp`, `units.cpp`, and `cas/cas_eval.cpp`; fixed `units.cpp` innermost-first nesting and parenthesized splicing (`convert(-40, c, f)^2` -> `(-40)^2`).
+- **Evaluator alignment:** fixed `c_pow(0, 0) -> 1` and `c_pow(0, -1) -> +Inf` in [complex.cpp](../src/math/complex.cpp), added Euler's `e` to CAS (`parser.cpp`, `integrate.cpp`, `ln(e) -> 1` in `simplify.cpp`), and synced `named_lists.cpp` `kReserved` with `unified_vm` builtins and CAS ops (dropping dead `lopa..lopd`).
+- **Cleanup & layering:** removed verified dead code (`format_scalar_result`, unused `EvalScratch::{text,num}`, `WindowScreen::field_name`, `preprocess_factorial`, dead `{"exp", c_exp}`, `Plotter::plot`, `render::pool_used`, `render::draw_expression`, dummy space draw in `layout_render.cpp`, `config::kMaxYFunctions`), wrapped `ModeScreen`'s `pico/bootrom.h` call behind `platform::reboot_bootloader()`, and fixed stale comments in `framebuffer.hpp`, `config.hpp`, and `graph_persist.cpp`.

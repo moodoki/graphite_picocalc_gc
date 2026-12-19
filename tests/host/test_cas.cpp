@@ -1162,10 +1162,10 @@ void test_stress_termination() {
 
     // Euler's e in CAS (Issue #90).
     g_cas_pool.reset();
-    const HomeResult de = evaluate_home("diff(e^x, x)");
+    const HomeResult de = evaluate_home("diff(e^x, x)", false);
     check(de.kind == HomeKind::kExpr && de.result != nullptr, "diff(e^x, x) succeeds");
     g_cas_pool.reset();
-    const HomeResult ie = evaluate_home("integ(e^x, x, 0, 1)");
+    const HomeResult ie = evaluate_home("integ(e^x, x, 0, 1)", false);
     check(ie.kind == HomeKind::kExpr && ie.result != nullptr &&
               std::fabs(eval(ie.result, 'x', 0.0) - (M_E - 1.0)) < 1e-6,
           "integ(e^x, x, 0, 1) == e - 1");

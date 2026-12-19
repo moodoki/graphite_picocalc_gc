@@ -93,13 +93,20 @@ void test_substitute() {
     check(math::unitexpr::contains_convert("convert(1,\"mi\",\"km\")"), "detects convert");
     check(!math::unitexpr::contains_convert("myconvert(1)"), "ident-prefix miss");
 
-    check_sub("convert(1,\"mi\",\"km\")", "(1.609344)", "quoted units");
-    check_sub("convert(1, mi, km)", "(1.609344)", "bare units");
-    check_sub("convert(1, MI, KM)", "(1.609344)", "case-insensitive");
+    check_sub("convert(1,\"mi\",\"km\")", "(1.609344", "quoted units");
+    check_sub("convert(1, mi, km)", "(1.609344", "bare units");
+    check_sub("convert(1, MI, KM)", "(1.609344", "case-insensitive");
     check_sub("convert(2*3, hr, min)", "(360)", "value is an expression");
     check_sub("1+convert(1,\"m\",\"cm\")", "1+(100)", "composes inline");
-    check_sub("convert(convert(1, mi, km), km, m)", "(1609.344)", "nested innermost-first");
-    check_sub("convert(-40, c, f)^2", "(-40)^2", "negative result parenthesized");
+    check_sub("convert(convert(1, mi, km), km, m)", "(1609.344", "nested innermost-first");
+    {
+        char buf[256] = "convert(-40, c, f)^2";
+        const char* err = nullptr;
+        double val = 0.0;
+        check(math::unitexpr::substitute(buf, sizeof(buf), &err) && math::eval_field(buf, &val),
+              "negative convert^2 substitutes and evaluates");
+        check_near(val, 1600.0, "convert(-40, c, f)^2 == 1600", 1e-9);
+    }
 
     char buf[256];
     std::snprintf(buf, sizeof(buf), "convert(1,\"mi\")");

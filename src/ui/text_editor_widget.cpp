@@ -368,8 +368,7 @@ void TextEditorWidget::render(gfx::Framebuffer& fb) {
 
     // The modal prompt replaces the softkey bar outright.
     if (prompt_.active()) {
-        fb.fill_rect(0, bar_y, platform::kScreenW, kSoftkeyBarH,
-                     ui::kBarBg);
+        fb.fill_rect(0, bar_y, platform::kScreenW, kSoftkeyBarH, ui::kBarBg);
         prompt_.render(fb, 2, bar_y + 2, platform::kScreenW - 4, font);
         return;
     }

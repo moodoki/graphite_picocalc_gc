@@ -57,8 +57,4 @@ void pool_scratch_release(std::size_t mark) {
     g_scratch = mark;
 }
 
-std::size_t pool_used() {
-    return g_offset;
-}
-
 }  // namespace render
