@@ -1535,9 +1535,11 @@ void GraphScreen::render(gfx::Framebuffer& fb) {
             any = y_functions().any_enabled();
             break;
     }
-    if (!any) {
-        const char* hint = param_style() ? "No curves. Press F1 for the editor."
-                                         : "No functions. Press F1 for Y=.";
+    if (!any && !graph::any_stat_plot_valid()) {
+        const char* hint = graph::any_stat_plot_enabled()
+                               ? "Stat plot has no data."
+                               : (param_style() ? "No curves. Press F1 for the editor."
+                                                : "No functions. Press F1 for Y=.");
         // Centred and on a cleared strip. It used to be drawn at a
         // hardcoded x=40 straight onto the plot, so the gridlines and the
         // axis end labels printed through the glyphs -- the x-axis "0"

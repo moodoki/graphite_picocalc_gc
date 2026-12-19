@@ -290,6 +290,20 @@ echo "== Compiling + linking test_stats =="
     "$OUT/tinyexpr.o" "${CEPHES_OBJS[@]}" \
     -o "$OUT/test_stats"
 
+echo "== Compiling + linking test_stat_plot =="
+"$CXX" -std=c++17 -O1 -Wall -Wextra -DTE_POW_FROM_RIGHT -DPICOCALC_HOST=1 \
+    -I. -Isrc -Idrivers/tinyexpr \
+    tests/host/test_stat_plot.cpp tests/host/host_psram_backend.cpp \
+    host/display_headless.cpp \
+    src/gfx/framebuffer.cpp \
+    src/graph/stat_plot.cpp src/graph/graph_state.cpp src/graph/viewport.cpp \
+    src/math/array.cpp src/math/scratch.cpp src/math/lists.cpp src/math/list_ops.cpp \
+    src/math/named_lists.cpp src/math/stats.cpp src/math/engine.cpp \
+    src/math/functions.cpp src/math/format.cpp src/math/complex.cpp \
+    src/math/catalog.cpp src/math/dist.cpp \
+    "$OUT/tinyexpr.o" "${CEPHES_OBJS[@]}" \
+    -o "$OUT/test_stat_plot"
+
 echo "== Running test_math =="
 "$OUT/test_math"
 
@@ -349,6 +363,9 @@ echo "== Running test_cas =="
 
 echo "== Running test_stats =="
 "$OUT/test_stats"
+
+echo "== Running test_stat_plot =="
+"$OUT/test_stat_plot"
 
 echo "== Running test_unified =="
 "$OUT/test_unified"

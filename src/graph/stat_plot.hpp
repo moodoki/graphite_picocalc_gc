@@ -17,6 +17,8 @@ namespace graph {
 // plus chunked list streaming.
 
 bool any_stat_plot_enabled();
+// True when at least one enabled stat plot has usable cached data.
+bool any_stat_plot_valid();
 
 // Rebuild caches for the enabled plots. Call whenever the graph
 // screen recomputes (window change, activation) — list edits are
