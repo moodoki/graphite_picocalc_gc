@@ -17,15 +17,15 @@ or scheduled. It is built so that **any package can be taken alone, in any
 order, or dropped**. Where one package makes another cheaper, §2 says so, but
 no package requires another.
 
-**Sequencing (refreshed 2026-12-20, originally 2026-09-15): adopt selected
-packages ahead of further feature work.** The original SRAM crisis is resolved
-— after #89/#90, Pico 1 has **46 KB** free and Pico 2 has **56 KB** free — so
-the case for doing Phase 6.5 work before new features now rests on three
-remaining things: **correctness & durability** (6.5.1, 6.5.2, 6.5.7, 6.5.8),
-**Pico 1 latency** (6.5.3), and **shared foundations & CI gates** (6.5.0,
-6.5.9). Issues #18, #21, #41 and #49 still benefit from landing 6.5.3 and 6.5.9
-first. The packages stay individually adoptable rather than a requirement to
-finish all of 6.5 before new work.
+**Sequencing (developer call, 2026-12-20; revises 2026-09-15): no longer
+required ahead of feature work.** The Pico 1 SRAM crisis that motivated
+gating all feature work on 6.5 is resolved — after #88–#90, Pico 1 has
+**46 KB** free (up from ~14 KB), Pico 2 has **56 KB** free (up from ~24 KB),
+`eigen_core` is down to 416 B, and `Storage::*` frames are down to 64 B.
+Phase 6.5 is therefore an **on-demand polish backlog**, not a phase gate: take
+packages selectively alongside or ahead of the specific features they touch
+(e.g., 6.5.3 and 6.5.9 pair naturally with #18, #21, #41 and #49, without
+holding up unrelated work like 6.4.5 or #86).
 
 **Branch note**: originally written against `fix/boot-wedge-diagnostics` at
 `1320862`. D101's `boot_trace` work has since merged into `main` (`v0.5.1`,
@@ -133,6 +133,55 @@ everything were taken, which is not the expectation.
   6.5.2's chunked rewrites can borrow `scratch::compute_region()` safely now.
 - 6.5.5.1 and 6.5.5.2 share the same checkpoint sites. Doing them together
   costs about one and a half times one of them, not twice.
+
+### 2.1 Re-evaluation and adoption tiers (2026-12-20)
+
+With the SRAM crisis resolved, adopting all 64 remaining tasks (~145 h) ahead
+of new features is no longer justified. Split the backlog into two tiers:
+
+- **Tier A — high-ROI polish worth taking soon (~35–45 h, interleaved with
+  bugfixes and features):**
+  - *Immediate safety/UX fixes:* **6.5.7.1** (editor `F3`/`F4` discard
+    confirm), **6.5.8.1–.2** (`Viewport` `1e300` UB + WINDOW bounds),
+    **6.5.5.4** (`convert()` 672 B stack gate in `calc.eval`), and
+    **6.5.7.3–.4** (256-line load truncation + `named_lists_persist.cpp:81`
+    `"%.*s"`).
+  - **6.5.2** — D53 chunked-PSRAM sweep on Pico 1 (`ComputeLease` is already
+    in place).
+  - **6.5.3** — Pico 1 strip-render clip gates and `TextEditorWidget` dirty
+    bands (highest user-visible latency return).
+  - **6.5.0.1–.3, .5** — CI size/stack/lint/UBSan gates to lock in the 46 KB /
+    808 B gains (`6.5.0.3` pairs with `#71`).
+- **Tier B — pull on demand when adjacent work starts:**
+  - **6.5.1 + 6.5.11.1** — atomic persistence + write-behind + 5-format
+    round-trip suite (land `6.5.11.1` first).
+  - **6.5.9** — `ui::SelectableList` + compile-error plumbing; pull right
+    before `#18`, `#41`, or `#51`.
+  - **6.5.4** — table scroll cache, `matops::power` squaring, and **6.5.4.3**
+    VM dispatch profile to settle `#15` vs `#16`.
+  - **6.5.5.1–.3** — `ESC` in long `calc.*`, shared `boot_trace` watchdog
+    API, optional post-boot WDT — and **6.5.10.3–.4** (idle `__wfi()` power,
+    multi-block SD `CMD18`/`CMD25`).
+  - **6.5.6** (remaining debug asserts) and **6.5.11.2–.5** (seam tests) —
+    fold in incrementally.
+
+**Wider roadmap impact (2026-12-20):**
+
+- **Immediate hygiene / small bugs** (`#77` "No functions" over stat plot,
+  `#54` ESC traceback in Python apps, `#71` LLVM 23 clang-tidy, `#72`
+  power-on panel noise, `#81` split-screen status/chrome design) can proceed
+  right away.
+- **Phase 6.4 (`6.4.5` SDL + `6.4.9` close, ~10 h):** no longer held behind
+  6.5; small closure win (honouring `6.5.12.1`'s audio seam), especially
+  useful while Pico 2 H is out of service.
+- **Phase 6.3 (native `.uf2` apps):** remains parked — its original forcing
+  function (`#38`, recovering 16-px render strips at 15 KB free via a
+  Python-free build) no longer holds, and Pico 2 ATRANS testing requires a
+  working Pico 2 board.
+- **Feature candidates (`#86` MicroPython UART, `#18`/`#41`/`#49`, `#15` vs
+  `#16`):** `#86` is now SRAM-unblocked on Pico 1 (first step: confirm GP0/1
+  vs GP4/5 on the header and draft a dot-numbered spec); `#18`/`#41`/`#49`
+  pair with `6.5.3`/`6.5.9` when picked up.
 
 ---
 
