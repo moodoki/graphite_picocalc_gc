@@ -14,6 +14,10 @@ InitStatus init() {
     boot_stage(BootStage::kDisplay);
     display().init();
     status.display = display().initialized();
+    // Clear uninitialized ST7365P GRAM before lighting the backlight so cold
+    // power-on shows a blank panel instead of random noise (#72), while
+    // keeping the backlight ahead of PSRAM/SD bring-up (D101).
+    display().clear(colors::kBlack);
     // Backlight on here rather than after the self-tests, where it used to
     // live (2026-08-30). Everything below this line can block, and until the
     // panel is lit a board wedged in bring-up is indistinguishable from one
