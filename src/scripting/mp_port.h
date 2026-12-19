@@ -25,14 +25,15 @@ extern "C" {
 void picocalc_mp_init(void* heap, size_t heap_size, void* stack_top, size_t stack_limit);
 void picocalc_mp_deinit(void);
 
-// 1 on success, 0 if the script raised. The traceback has already been
-// printed through the output path by the time this returns.
+// 1 on success, 2 if interrupted by user ESC/HOME (no traceback printed),
+// 0 if the script raised (traceback already printed through the output path).
 int picocalc_mp_exec_str(const char* src);
 
 // Same, for a script read straight off the SD card (6B.15/6B.16). 1 ok,
-// 0 raised, -1 the file could not be read. The lexer pulls the source
-// through a 128-byte window rather than staging the whole file, so the
-// script's length is bounded by the card and not by the Python heap.
+// 2 user-interrupted (no traceback printed), 0 raised, -1 the file could not
+// be read. The lexer pulls the source through a 128-byte window rather than
+// staging the whole file, so the script's length is bounded by the card and
+// not by the Python heap.
 //
 // `path` is borrowed for the whole call — it backs the reader and
 // becomes the traceback's source name, so it must not be a stack buffer.
@@ -58,6 +59,9 @@ void picocalc_py_output(const char* str, size_t len);
 // Polled from the VM's branch hook: nonzero means ESC was pressed and
 // the script should be interrupted.
 int picocalc_py_interrupt_requested(void);
+
+// Non-polling read of whether the current run saw a user interrupt.
+int picocalc_py_was_interrupted(void);
 
 // The VM hook itself. Declared here as well as in the macro that calls
 // it (drivers/micropython_port/mpconfigport.h), so it has a declaration

@@ -120,7 +120,12 @@ int picocalc_mp_exec_str(const char* src) {
         nlr_pop();
         return 1;
     }
-    mp_obj_print_exception(&mp_plat_print, (mp_obj_t)nlr.ret_val);
+    mp_obj_t exc = (mp_obj_t)nlr.ret_val;
+    if (picocalc_py_was_interrupted() != 0 &&
+        mp_obj_exception_match(exc, MP_OBJ_FROM_PTR(&mp_type_KeyboardInterrupt))) {
+        return 2;
+    }
+    mp_obj_print_exception(&mp_plat_print, exc);
     return 0;
 }
 
@@ -217,7 +222,12 @@ int picocalc_mp_exec_file(const char* path) {
         nlr_pop();
         return 1;
     }
-    mp_obj_print_exception(&mp_plat_print, (mp_obj_t)nlr.ret_val);
+    mp_obj_t exc = (mp_obj_t)nlr.ret_val;
+    if (picocalc_py_was_interrupted() != 0 &&
+        mp_obj_exception_match(exc, MP_OBJ_FROM_PTR(&mp_type_KeyboardInterrupt))) {
+        return 2;
+    }
+    mp_obj_print_exception(&mp_plat_print, exc);
     return 0;
 }
 

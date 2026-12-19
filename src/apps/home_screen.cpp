@@ -848,13 +848,16 @@ bool HomeScreen::handle_command(const char* cmd) {
         g_py_line[0] = 0;
         scripting::python().set_output_callback(&capture_py_line);
         const bool ok = scripting::python().exec(src);
+        const bool interrupted = scripting::python().last_run_interrupted();
         scripting::python().set_output_callback(nullptr);
         // Trailing newline from print() is noise in a one-line result.
         while (g_py_line_len > 0 &&
                (g_py_line[g_py_line_len - 1] == '\n' || g_py_line[g_py_line_len - 1] == '\r')) {
             g_py_line[--g_py_line_len] = 0;
         }
-        push_entry(cmd, g_py_line_len > 0 ? g_py_line : (ok ? "ok" : "error"),
+        push_entry(cmd,
+                   g_py_line_len > 0 ? g_py_line
+                                     : (interrupted ? "stopped" : (ok ? "ok" : "error")),
                    ok ? ResultKind::kPlain : ResultKind::kError);
         // A script that drew (6B.8) has scribbled straight onto the panel,
         // and this screen tracks dirty bands — submit_input's own
@@ -873,7 +876,7 @@ bool HomeScreen::handle_command(const char* cmd) {
         // for the same reason ProgramScreen defers it: the binding ran inside
         // the VM inside this on_key, and pushing a screen from there would
         // nest screen management inside itself.
-        if (ok && calc_api_take_show_graph() != 0) {
+        if (ok && !interrupted && calc_api_take_show_graph() != 0) {
             ui::screen_manager().push(&graph_screen());
         }
         return true;
