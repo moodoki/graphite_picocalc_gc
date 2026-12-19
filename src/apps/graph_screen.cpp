@@ -150,8 +150,9 @@ bool GraphScreen::handle_analysis_key(const platform::KeyEvent& ev) {
             // Cycle curves until the operation locks onto one (TI
             // behavior; intersect keeps cycling through both picks).
             if (!analysis_.slot_locked()) {
+                const int dir = ev.key == Key::kDown ? 1 : -1;
                 for (int step = 0; step < slot_count(); ++step) {
-                    trace_.slot = (trace_.slot + 1) % slot_count();
+                    trace_.slot = (trace_.slot + dir + slot_count()) % slot_count();
                     if (slot_active(trace_.slot)) {
                         break;
                     }
@@ -906,14 +907,16 @@ bool GraphScreen::handle_shade_pick_key(const platform::KeyEvent& ev) {
     using platform::Key;
     switch (ev.key) {
         case Key::kUp:
-        case Key::kDown:
+        case Key::kDown: {
+            const int dir = ev.key == Key::kDown ? 1 : -1;
             for (int step = 0; step < slot_count(); ++step) {
-                trace_.slot = (trace_.slot + 1) % slot_count();
+                trace_.slot = (trace_.slot + dir + slot_count()) % slot_count();
                 if (slot_active(trace_.slot)) {
                     break;
                 }
             }
             return true;
+        }
         case Key::kEnter:
             if (shade_pick_ == 1) {
                 shade_lo_ = trace_.slot;
@@ -1352,8 +1355,9 @@ bool GraphScreen::handle_key(const platform::KeyEvent& ev) {
         case Key::kUp:
         case Key::kDown:
             if (trace_.active) {  // Switch to the next active slot
+                const int dir = ev.key == Key::kDown ? 1 : -1;
                 for (int step = 0; step < slot_count(); ++step) {
-                    trace_.slot = (trace_.slot + 1) % slot_count();
+                    trace_.slot = (trace_.slot + dir + slot_count()) % slot_count();
                     if (slot_active(trace_.slot)) {
                         break;
                     }

@@ -75,6 +75,7 @@ private:
     bool last_run_ok_ = true;
 
     int visible_rows() const;
+    int output_rows() const;
     void render_output(gfx::Framebuffer& fb);
 
     // The half of a run that is the same whichever way the source
