@@ -70,7 +70,6 @@ void CalcMenuScreen::render(gfx::Framebuffer& fb) {
     const auto& font = gfx::main_font();
 
     fb.clear(kBlack);
-    ui::draw_status_bar(fb, "ANALYZE");
 
     for (int i = 0; i < graph::kAnalysisOpCount; ++i) {
         const int y = kTopY + i * kRowH;

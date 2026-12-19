@@ -516,16 +516,16 @@ bool FileBrowserScreen::on_key(const platform::KeyEvent& ev) {
     }
 }
 
+const char* FileBrowserScreen::status_title(char* buf, std::size_t cap) const {
+    std::snprintf(buf, cap, "%s %s", mode_ == FileBrowserMode::kPick ? "OPEN" : "FILES", cur_dir_);
+    return buf;
+}
+
 void FileBrowserScreen::render(gfx::Framebuffer& fb) {
     using namespace platform::colors;
     const auto& font = gfx::main_font();
 
     fb.clear(kBlack);
-
-    char title[40];
-    std::snprintf(title, sizeof(title), "%s %s", mode_ == FileBrowserMode::kPick ? "OPEN" : "FILES",
-                  cur_dir_);
-    ui::draw_status_bar(fb, title);
 
     if (count_ < 0) {
         font.draw_string(fb, 8, kTopY, platform::storage().mounted() ? "read error" : "no SD card",

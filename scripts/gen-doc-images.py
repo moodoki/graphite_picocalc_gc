@@ -87,8 +87,8 @@ IMAGES: list[dict] = [
     },
     {
         "name": "screenshot-saved-split",
-        "caption": "In the split screen, which has no status bar, the notice "
-                   "takes the bottom bar instead.",
+        "caption": "In split screen, ScreenManager's top status bar shows the "
+                   "saved notice while the bottom hint bar stays intact (#81).",
         "keys": "split-saved.keys",
         "shot_of": "chrome-split",
     },
@@ -138,8 +138,8 @@ IMAGES: list[dict] = [
     },
     {
         "name": "chrome-split",
-        "caption": "The split screen's bottom bar. It has no status bar: the "
-                   "graph pane starts at the top row.",
+        "caption": "The split screen with ScreenManager's shared top status bar "
+                   "and bottom hint bar (#81).",
         "keys": "split.keys",
     },
     {
@@ -246,6 +246,12 @@ IMAGES: list[dict] = [
         "name": "chrome-unhealthy-plots",
         "caption": "D26 indicators after the longest static title (STAT PLOTS).",
         "eval": ["plot"],
+        "args": ["--unhealthy", "sd,psram"],
+    },
+    {
+        "name": "chrome-split-unhealthy",
+        "caption": "D26 indicators on split screen via ScreenManager chrome (#81).",
+        "keys": "split.keys",
         "args": ["--unhealthy", "sd,psram"],
     },
     # #61's evidence. This was originally the SD app screen, whose status

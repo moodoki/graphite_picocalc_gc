@@ -158,11 +158,6 @@ void SlotEditorScreen::render(gfx::Framebuffer& fb) {
     const auto& font = gfx::main_font();
 
     fb.clear(kBlack);
-    // The shared bar, not a local copy of its first two lines. Five files
-    // had grown that copy and every one of them silently dropped D26's
-    // SD/PSRAM health indicators (#62) -- so a failing card was invisible
-    // on exactly the screens a user might be sitting on.
-    ui::draw_status_bar(fb, title());
 
     for (int i = 0; i < field_count_; ++i) {
         const int y = kTopY + i * row_h_;

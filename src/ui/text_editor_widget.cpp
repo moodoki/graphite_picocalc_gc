@@ -309,6 +309,16 @@ EditorAction TextEditorWidget::on_key(const platform::KeyEvent& ev) {
     return EditorAction::kConsumed;
 }
 
+const char* TextEditorWidget::format_title(char* buf, std::size_t cap) const {
+    const char* name = path_[0] != 0 ? std::strrchr(path_, '/') : nullptr;
+    // The modified marker goes BEFORE the name. After it, a name long enough
+    // to be shortened took the marker with it, and a modified file looked
+    // saved (#74).
+    std::snprintf(buf, cap, "%s %s%s", cfg_.title != nullptr ? cfg_.title : "EDIT",
+                  buf_.dirty() ? "*" : "", name != nullptr ? name + 1 : "(unsaved)");
+    return buf;
+}
+
 void TextEditorWidget::render(gfx::Framebuffer& fb) {
     using namespace platform::colors;
     const auto& font = gfx::main_font();
@@ -316,15 +326,6 @@ void TextEditorWidget::render(gfx::Framebuffer& fb) {
     const int fw = font.width();
 
     fb.clear(kBlack);
-
-    char title[40];
-    const char* name = path_[0] != 0 ? std::strrchr(path_, '/') : nullptr;
-    // The modified marker goes BEFORE the name. After it, a name long enough
-    // to be shortened took the marker with it, and a modified file looked
-    // saved (#74).
-    std::snprintf(title, sizeof(title), "%s %s%s", cfg_.title != nullptr ? cfg_.title : "EDIT",
-                  buf_.dirty() ? "*" : "", name != nullptr ? name + 1 : "(unsaved)");
-    draw_status_bar(fb, title);
 
     const int rows = visible_rows();
     const int cols = visible_cols();

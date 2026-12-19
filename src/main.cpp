@@ -272,6 +272,9 @@ void run_self_tests() {
 
 class DiagScreen : public ui::Screen {
 public:
+    bool has_status_bar() const override { return false; }
+    const char* status_title(char* /*buf*/, std::size_t /*cap*/) const override { return "DIAG"; }
+
     bool on_key(const platform::KeyEvent& ev) override {
         if (ev.key == platform::Key::kNone || !ev.pressed) {
             return false;
@@ -839,6 +842,9 @@ int main() {
             }
         }
 
+        if (mgr.tick()) {
+            dirty = true;
+        }
         if (ui::screenshot_tick(mgr)) {
             dirty = true;
         }

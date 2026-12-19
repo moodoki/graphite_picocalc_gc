@@ -559,7 +559,6 @@ void ListEditorScreen::render(gfx::Framebuffer& fb) {
     const auto& font = gfx::main_font();
 
     fb.clear(kBlack);
-    ui::draw_status_bar(fb, "LISTS");
 
     // Column headers ("l1:4"), the current list highlighted.
     for (int c = 0; c < kVisibleCols; ++c) {

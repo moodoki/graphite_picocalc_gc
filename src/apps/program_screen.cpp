@@ -318,9 +318,6 @@ void ProgramScreen::render_output(gfx::Framebuffer& fb) {
     const int fw = font.width();
 
     fb.clear(kBlack);
-    // An SD app is titled with its own name, so the pane confirms which
-    // tile actually ran — the one thing the launcher cannot show.
-    ui::draw_status_bar(fb, app_mode_ && app_name_ != nullptr ? app_name_ : "PY OUTPUT");
 
     font.draw_string(fb, 2, kTextTop, header_, last_run_ok_ ? kGreen : kRed);
 
@@ -355,6 +352,15 @@ void ProgramScreen::render(gfx::Framebuffer& fb) {
         return;
     }
     ui::text_editor().render(fb);
+}
+
+const char* ProgramScreen::status_title(char* buf, std::size_t cap) const {
+    if (showing_output_) {
+        // An SD app is titled with its own name, so the pane confirms which
+        // tile actually ran — the one thing the launcher cannot show.
+        return app_mode_ && app_name_ != nullptr ? app_name_ : "PY OUTPUT";
+    }
+    return ui::text_editor().format_title(buf, cap);
 }
 
 ProgramScreen& program_screen() {

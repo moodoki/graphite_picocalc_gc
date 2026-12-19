@@ -1,10 +1,23 @@
 #include "ui/screen_manager.hpp"
 
+#include "platform/system.hpp"
+#include "ui/chrome.hpp"
+
 namespace ui {
 
 namespace {
+void draw_status_for(gfx::Framebuffer& fb, const Screen* screen) {
+    char title_buf[48] = {};
+    const char* title = screen->status_title(title_buf, sizeof(title_buf));
+    draw_status_bar(fb, title != nullptr ? title : "");
+}
+
 void render_trampoline(gfx::Framebuffer& fb, void* ctx) {
-    static_cast<Screen*>(ctx)->render(fb);
+    screen_manager().render_screen(fb, static_cast<Screen*>(ctx));
+}
+
+void status_only_trampoline(gfx::Framebuffer& fb, void* ctx) {
+    draw_status_for(fb, static_cast<const Screen*>(ctx));
 }
 
 // A screen surfacing to top of stack needs a full redraw regardless of
@@ -15,6 +28,11 @@ void activate(Screen* screen) {
 }
 }  // namespace
 
+bool ScreenManager::should_draw_status_bar(const Screen* s) const {
+    return s != nullptr && !s->owns_display() &&
+           (s->has_status_bar() || peek_active_ || has_notice() || has_health_warning());
+}
+
 void ScreenManager::push(Screen* screen) {
     if (depth_ >= kMaxDepth || screen == nullptr) {
         return;
@@ -22,6 +40,7 @@ void ScreenManager::push(Screen* screen) {
     if (depth_ > 0) {
         stack_[depth_ - 1]->on_deactivate();
     }
+    peek_active_ = false;
     stack_[depth_++] = screen;
     activate(screen);
 }
@@ -30,6 +49,7 @@ void ScreenManager::pop() {
     if (depth_ <= 1) {
         return;  // Never pop the last screen
     }
+    peek_active_ = false;
     stack_[--depth_]->on_deactivate();
     activate(stack_[depth_ - 1]);
 }
@@ -38,6 +58,7 @@ void ScreenManager::pop_to_root() {
     if (depth_ <= 1) {
         return;
     }
+    peek_active_ = false;
     while (depth_ > 1) {
         stack_[--depth_]->on_deactivate();
     }
@@ -71,6 +92,7 @@ void ScreenManager::replace(Screen* screen) {
         push(screen);
         return;
     }
+    peek_active_ = false;
     stack_[depth_ - 1]->on_deactivate();
     stack_[depth_ - 1] = screen;
     activate(screen);
@@ -80,9 +102,46 @@ Screen* ScreenManager::current() const {
     return depth_ > 0 ? stack_[depth_ - 1] : nullptr;
 }
 
-void ScreenManager::handle_key(const platform::KeyEvent& ev) const {
-    if (Screen* s = current()) {
-        s->on_key(ev);
+void ScreenManager::handle_key(const platform::KeyEvent& ev) {
+    Screen* s = current();
+    if (s == nullptr) {
+        return;
+    }
+    // Alt+S toggles a temporary status-bar peek on screens without a
+    // permanent top bar (e.g. DiagScreen, #81).
+    if (ev.pressed && ev.alt_held && ev.key == platform::Key::kS && !s->owns_display() &&
+        !s->has_status_bar()) {
+        peek_active_ = !peek_active_;
+        if (peek_active_) {
+            peek_until_ms_ = platform::uptime_ms() + kChromePeekMs;
+        }
+        s->invalidate_band(0, kStatusBarH);
+        return;
+    }
+    s->on_key(ev);
+}
+
+bool ScreenManager::tick() {
+    if (!peek_active_) {
+        return false;
+    }
+    if (static_cast<int32_t>(platform::uptime_ms() - peek_until_ms_) < 0) {
+        return false;
+    }
+    peek_active_ = false;
+    if (Screen* s = current(); s != nullptr && !s->owns_display()) {
+        s->invalidate_band(0, kStatusBarH);
+        return true;
+    }
+    return false;
+}
+
+void ScreenManager::render_screen(gfx::Framebuffer& fb, Screen* s) const {
+    s->render(fb);
+    // draw_status_bar() places the 16 px font at y=2 (descenders reach y=16..17),
+    // so include strips overlapping kStatusBarH + 2 to match full-frame rendering.
+    if (fb.clip_y0() < kStatusBarH + 2 && should_draw_status_bar(s)) {
+        draw_status_for(fb, s);
     }
 }
 
@@ -96,6 +155,10 @@ void ScreenManager::render_frame() const {
     s->take_dirty(y0, y1);
     if (y0 >= y1) {
         return;  // Nothing changed — skip the render and push entirely
+    }
+    if (!s->owns_display() && y0 < kStatusBarH && y1 <= kStatusBarH && should_draw_status_bar(s)) {
+        gfx::framebuffer().render_frame(status_only_trampoline, s, y0, y1);
+        return;
     }
     gfx::framebuffer().render_frame(render_trampoline, s, y0, y1);
 }

@@ -1032,7 +1032,6 @@ void HomeScreen::render(gfx::Framebuffer& fb) {
 
     fb.clear(kBlack);
 
-    ui::draw_status_bar(fb, "HOME");
 
     // History: newest at the bottom. Expressions render as 2D typeset
     // math (task 3.6); numeric/error results stay as plain text, while CAS

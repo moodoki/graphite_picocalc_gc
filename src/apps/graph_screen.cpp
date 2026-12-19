@@ -1556,22 +1556,21 @@ void GraphScreen::render(gfx::Framebuffer& fb) {
 
     fb.set_pane_clip(pane_x0, pane_y0, pane_x1, pane_y1);
 
-    // Chrome only in the full-screen layout — inside a split pane the
-    // top rows are plot area and the split draws its own bar.
-    if (top_ >= ui::kStatusBarH) {
-        const char* title = "GRAPH FUNC";
-        if (mode() == graph::Mode::kParametric) {
-            title = "GRAPH PARAM";
-        } else if (mode() == graph::Mode::kPolar) {
-            title = "GRAPH POLAR";
-        } else if (mode() == graph::Mode::kSeq) {
-            title = graph::state().seq_style == 1 ? "GRAPH SEQ WEB" : "GRAPH SEQ";
-        }
-        ui::draw_status_bar(fb, title);
-    }
-
     const char* const keys[6] = {mode_editor_label(), "WIN", "MODE", "TRC", "TBL", "CALC"};
     ui::draw_softkeys(fb, keys);
+}
+
+const char* GraphScreen::status_title(char* /*buf*/, std::size_t /*cap*/) const {
+    if (mode() == graph::Mode::kParametric) {
+        return "GRAPH PARAM";
+    }
+    if (mode() == graph::Mode::kPolar) {
+        return "GRAPH POLAR";
+    }
+    if (mode() == graph::Mode::kSeq) {
+        return graph::state().seq_style == 1 ? "GRAPH SEQ WEB" : "GRAPH SEQ";
+    }
+    return "GRAPH FUNC";
 }
 
 GraphScreen& graph_screen() {

@@ -66,6 +66,10 @@ void NotepadScreen::render(gfx::Framebuffer& fb) {
     ui::text_editor().render(fb);
 }
 
+const char* NotepadScreen::status_title(char* buf, std::size_t cap) const {
+    return ui::text_editor().format_title(buf, cap);
+}
+
 NotepadScreen& notepad_screen() {
     static NotepadScreen instance;
     return instance;

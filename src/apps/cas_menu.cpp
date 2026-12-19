@@ -72,7 +72,6 @@ void CasMenuScreen::render(gfx::Framebuffer& fb) {
     const auto& font = gfx::main_font();
 
     fb.clear(kBlack);
-    ui::draw_status_bar(fb, "CAS");
 
     for (int i = 0; i < kOpCount; ++i) {
         const int y = kTopY + i * kRowH;

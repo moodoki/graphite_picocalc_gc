@@ -83,7 +83,7 @@ bool encode(Screen* screen, File* file) {
     for (int y0 = 0; y0 < kScreenH; y0 += gfx::kScratchRows) {
         const int y1 = y0 + gfx::kScratchRows < kScreenH ? y0 + gfx::kScratchRows : kScreenH;
         fb.bind(px, y0, y1);
-        screen->render(fb);
+        screen_manager().render_screen(fb, screen);
         for (int y = y0; y < y1; ++y) {
             if (!png.row(px + static_cast<ptrdiff_t>(y - y0) * kScreenW)) {
                 return false;

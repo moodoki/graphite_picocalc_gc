@@ -284,7 +284,6 @@ void DistScreen::render(gfx::Framebuffer& fb) {
     const auto& font = gfx::main_font();
 
     fb.clear(kBlack);
-    ui::draw_status_bar(fb, "DIST");
 
     const DistSpec& ds = kDists[dist_];
     const FnSpec& fs = ds.fns[fn_];

@@ -326,7 +326,6 @@ void HelpScreen::render(gfx::Framebuffer& fb) {
 
     fb.clear(kBlack);
 
-    ui::draw_status_bar(fb, "HELP");
 
     // Tabs on their own row; the active one is highlighted.
     int tx = 4;

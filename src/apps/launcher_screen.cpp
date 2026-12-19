@@ -97,7 +97,6 @@ void LauncherScreen::render(gfx::Framebuffer& fb) {
     const auto& font = gfx::main_font();
 
     fb.clear(kBlack);
-    ui::draw_status_bar(fb, "APPS");
 
     const int n = platform::AppRegistry::count();
     if (n == 0) {

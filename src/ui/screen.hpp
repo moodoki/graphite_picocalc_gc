@@ -53,6 +53,19 @@ public:
     // the status bar drawn over its output a minute later.
     virtual bool owns_display() const { return false; }
 
+    // True when ScreenManager should always draw the top 16 px status bar.
+    // Screens that opt out still get the bar during a temporary Alt+S peek,
+    // an active notice, or an SD/PSRAM health warning (#81).
+    virtual bool has_status_bar() const { return true; }
+
+    // Title shown in the top status bar owned by ScreenManager. Dynamic
+    // titles may format into `buf` (size `cap`) and return `buf`.
+    virtual const char* status_title(char* buf, std::size_t cap) const {
+        (void)buf;
+        (void)cap;
+        return "";
+    }
+
 protected:
     // Opt in to partial redraws. A tracking screen must invalidate() every
     // row band its on_key changes — unmarked rows are neither re-rendered
