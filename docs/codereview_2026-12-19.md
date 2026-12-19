@@ -10,7 +10,7 @@
 
 | Task | Issue | Target | Status |
 |---|---|---|---|
-| **1. Safety, correctness, slab-leak & dual-core fixes** | [#88](https://github.com/moodoki/graphite_picocalc_gc/issues/88) | `v0.5.2` (`fix/codereview-v0.5.2`) | In progress |
+| **1. Safety, correctness, slab-leak & dual-core fixes** | [#88](https://github.com/moodoki/graphite_picocalc_gc/issues/88) | `v0.5.2` (`fix/codereview-v0.5.2`) | Done (v0.5.2) |
 | **2. Pico 1 SRAM & stack optimization (~26 KB SRAM + 512 B/call stack)** | [#89](https://github.com/moodoki/graphite_picocalc_gc/issues/89) | Follow-up after Task 1 | Planned |
 | **3. Parallel-logic, chrome & evaluator drift consolidation** | [#90](https://github.com/moodoki/graphite_picocalc_gc/issues/90) | Follow-up after Task 2 (coord. with #81) | Planned |
 
