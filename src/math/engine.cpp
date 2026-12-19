@@ -63,10 +63,8 @@ bool preprocess(const char* in, char* out, size_t out_len) {
             while (s >= tmp) {
                 if (*s == ')') {
                     ++depth;
-                } else if (*s == '(') {
-                    if (--depth == 0) {
-                        break;
-                    }
+                } else if (*s == '(' && --depth == 0) {
+                    break;
                 }
                 --s;
             }

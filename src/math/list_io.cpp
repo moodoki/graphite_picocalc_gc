@@ -32,7 +32,7 @@ constexpr int kChunkComplex = kChunkElements / 2;
 
 }  // namespace
 
-bool save_pcl2_list(platform::Storage& storage, const char* path, const Array& lst) {
+bool save_pcl2_list(const platform::Storage& storage, const char* path, const Array& lst) {
     if (!storage.mounted()) {
         return false;
     }
@@ -67,7 +67,7 @@ bool save_pcl2_list(platform::Storage& storage, const char* path, const Array& l
     return true;
 }
 
-bool load_pcl2_list(platform::Storage& storage, const char* path, Array& lst) {
+bool load_pcl2_list(const platform::Storage& storage, const char* path, Array& lst) {
     if (!storage.mounted()) {
         return false;
     }

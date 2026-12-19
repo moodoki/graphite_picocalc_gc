@@ -43,8 +43,8 @@ bool asleep();
 // Persistence: /picocalc/settings.dat (magic PCS1). load() applies the
 // levels only when a valid file exists (a fresh unit keeps the STM32's
 // own boot defaults untouched). False = storage not ready, retry.
-bool save(Storage& storage);
-bool load(Storage& storage);
+bool save(const Storage& storage);
+bool load(const Storage& storage);
 
 }  // namespace power
 

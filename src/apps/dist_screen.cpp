@@ -150,7 +150,7 @@ void DistScreen::calculate() {
     const FnSpec& fs = kDists[dist_].fns[fn_];
     // Two renderings of the same call: full precision for the engine,
     // display precision for the on-screen expression.
-    auto clamp_add = [](int cur, int written, size_t cap) -> int {
+    const auto clamp_add = [](int cur, int written, size_t cap) -> int {
         if (written < 0 || static_cast<size_t>(cur) + static_cast<size_t>(written) >= cap) {
             return static_cast<int>(cap - 1);
         }

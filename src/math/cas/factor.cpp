@@ -154,7 +154,7 @@ Expr* factor(const Expr* expr, char var) {
     }
 
     Expr* result = nullptr;
-    auto mul_in = [&](Expr* e) { result = (result == nullptr) ? e : Expr::mul(result, e); };
+    const auto mul_in = [&](Expr* e) { result = (result == nullptr) ? e : Expr::mul(result, e); };
     if (content != 1.0) {
         mul_in(Expr::num(content));
     }

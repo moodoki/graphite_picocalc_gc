@@ -93,17 +93,25 @@ private:
         const auto& st = graph::state();
         return st.mode == graph::Mode::kSeq && st.seq_style == 1;
     }
-    int16_t* col_y(int slot) { return web_mode() ? cache_.web.map_y[slot] : cache_.func_y[slot]; }
+    int16_t* col_y(int slot) {
+        return (web_mode() && slot < graph::kSeqSlots) ? cache_.web.map_y[slot]
+                                                       : cache_.func_y[slot];
+    }
     const int16_t* col_y(int slot) const {
-        return web_mode() ? cache_.web.map_y[slot] : cache_.func_y[slot];
+        return (web_mode() && slot < graph::kSeqSlots) ? cache_.web.map_y[slot]
+                                                       : cache_.func_y[slot];
     }
-    int16_t* curve_x(int slot) { return web_mode() ? cache_.web.x[slot] : cache_.curve.x[slot]; }
+    int16_t* curve_x(int slot) {
+        return (web_mode() && slot < graph::kSeqSlots) ? cache_.web.x[slot] : cache_.curve.x[slot];
+    }
     const int16_t* curve_x(int slot) const {
-        return web_mode() ? cache_.web.x[slot] : cache_.curve.x[slot];
+        return (web_mode() && slot < graph::kSeqSlots) ? cache_.web.x[slot] : cache_.curve.x[slot];
     }
-    int16_t* curve_y(int slot) { return web_mode() ? cache_.web.y[slot] : cache_.curve.y[slot]; }
+    int16_t* curve_y(int slot) {
+        return (web_mode() && slot < graph::kSeqSlots) ? cache_.web.y[slot] : cache_.curve.y[slot];
+    }
     const int16_t* curve_y(int slot) const {
-        return web_mode() ? cache_.web.y[slot] : cache_.curve.y[slot];
+        return (web_mode() && slot < graph::kSeqSlots) ? cache_.web.y[slot] : cache_.curve.y[slot];
     }
 
     bool active_[graph::kFunctionSlots] = {};

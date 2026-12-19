@@ -241,7 +241,7 @@ void HomeScreen::draw_result_window(gfx::Framebuffer& fb, int y, const gfx::Font
 }
 
 void HomeScreen::persist_history_line(const char* expr, const char* result, ResultKind kind) {
-    auto& fs = platform::storage();
+    const auto& fs = platform::storage();
     if (!fs.mounted()) {
         return;
     }
@@ -265,7 +265,7 @@ void HomeScreen::persist_history_line(const char* expr, const char* result, Resu
 }
 
 void HomeScreen::compact_history() {
-    auto& fs = platform::storage();
+    const auto& fs = platform::storage();
     if (!fs.mounted()) {
         return;
     }
@@ -304,7 +304,7 @@ void HomeScreen::load_variables() {
 }
 
 void HomeScreen::load_state() {
-    auto& fs = platform::storage();
+    const auto& fs = platform::storage();
     if (!fs.mounted()) {
         return;
     }
@@ -749,7 +749,7 @@ bool HomeScreen::handle_command(const char* cmd) {
         hist_nav_ = -1;
         result_full_[0] = 0;
         result_scroll_ = 0;
-        auto& fs = platform::storage();
+        const auto& fs = platform::storage();
         if (fs.mounted()) {
             fs.delete_file(kHistoryPath);
         }

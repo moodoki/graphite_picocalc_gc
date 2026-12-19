@@ -113,7 +113,7 @@ void run_psram_bulk_test() {
 
     bool ok = true;
     int step = 0;
-    auto check = [&](uint32_t addr, size_t len, uint32_t seed) {
+    const auto check = [&](uint32_t addr, size_t len, uint32_t seed) {
         watchdog_hw->scratch[1] = static_cast<uint32_t>(++step);
         watchdog_update();
         for (size_t i = 0; i < len; ++i) {
@@ -229,7 +229,7 @@ void run_self_tests() {
     // free), while the SD probe rewrites a file. Ejecting a card
     // resets g_sd_test, so a remount retests.
     if (g_init_status.storage && g_sd_test != SdTest::kOk) {
-        auto& fs = platform::storage();
+        const auto& fs = platform::storage();
         fs.ensure_dir("/picocalc");
         const char* probe = "/picocalc/selftest.txt";
         char buf[32] = {};
@@ -721,7 +721,7 @@ int main() {
                 // allocations that fell back to PSRAM because the pool
                 // was empty — nonzero is not an error, it is the
                 // fallback working, but it is what costs speed.
-                auto& store = math::array_store();
+                const auto& store = math::array_store();
                 printf("slabs: peak %d of %d, live %d, miss %lu\n", store.slabs_peak(),
                        math::ArrayStore::kSlabCount, store.slabs_live(),
                        static_cast<unsigned long>(store.slab_misses()));

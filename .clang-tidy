@@ -9,11 +9,13 @@ Checks: >
     -bugprone-easily-swappable-parameters,
     -bugprone-implicit-widening-of-multiplication-result,
     -bugprone-narrowing-conversions,
+    -bugprone-signed-bitwise,
   cert-*,
     -cert-err58-cpp,
     -cert-err33-c,
   clang-analyzer-*,
     -clang-analyzer-core.FixedAddressDereference,
+    -clang-analyzer-optin.core.FixedAddressDereference,
   cppcoreguidelines-*,
     -cppcoreguidelines-avoid-do-while,
     -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
@@ -50,6 +52,7 @@ Checks: >
     -readability-function-cognitive-complexity,
     -readability-avoid-nested-conditional-operator,
     -readability-convert-member-functions-to-static,
+    -readability-trailing-comma,
 
 # Fail lint.sh on any finding (clang-tidy exits 0 on plain warnings).
 WarningsAsErrors: '*'

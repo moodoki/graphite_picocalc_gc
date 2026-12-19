@@ -310,7 +310,7 @@ DerivResult numeric_derivative_fn(EvalFn f, void* ctx, calc_t at, calc_t h) {
     }
     // Central differences at h and h/2, one Richardson step: the h^2
     // error terms cancel, leaving O(h^4).
-    auto central = [&](calc_t step) {
+    const auto central = [&](calc_t step) {
         return (f(ctx, at + step) - f(ctx, at - step)) / (2 * step);
     };
     const calc_t d1 = central(h);

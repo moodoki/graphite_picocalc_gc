@@ -17,12 +17,12 @@ class Storage;
 // forward declaration and nothing more.
 namespace math {
 
-void save_variables(platform::Storage& fs);
+void save_variables(const platform::Storage& fs);
 
 // Missing, truncated or written by a pre-PCV1 build: leaves the variables at
 // their defaults rather than failing. The pre-PCV1 file was a raw vars[] dump
 // with no header, so it fails the magic check and is ignored — a one-time
 // variable reset on first boot after that change.
-void load_variables(platform::Storage& fs);
+void load_variables(const platform::Storage& fs);
 
 }  // namespace math

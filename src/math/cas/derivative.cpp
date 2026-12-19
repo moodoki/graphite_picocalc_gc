@@ -19,7 +19,7 @@ Expr* deriv_func(const char* name, const Expr* u, Expr* du) {
     if (du == nullptr) {
         return nullptr;
     }
-    auto uc = [&]() { return u->clone(); };
+    const auto uc = [&] { return u->clone(); };
     if (std::strcmp(name, "sin") == 0) {
         return Expr::mul(Expr::func("cos", uc()), du);
     }

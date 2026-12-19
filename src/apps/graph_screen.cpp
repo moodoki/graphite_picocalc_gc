@@ -480,7 +480,7 @@ void GraphScreen::recompute_polar(const graph::Viewport& vp) {
 }
 
 void GraphScreen::recompute_seq(const graph::Viewport& vp) {
-    auto& st = graph::state();
+    const auto& st = graph::state();
     auto& eng = math::engine();
 
     // The sweep writes the shared N variable; preserve the user's value.
@@ -576,7 +576,7 @@ void GraphScreen::zoom_fit() {
         ylo = y < ylo ? y : ylo;
         yhi = y > yhi ? y : yhi;
     };
-    auto sweep = [&](graph::PointSource& src) {
+    const auto sweep = [&](graph::PointSource& src) {
         src.begin(vp);
         double x = 0.0;
         double y = 0.0;
@@ -838,7 +838,7 @@ void GraphScreen::draw_shades(gfx::Framebuffer& fb) const {
     }
     const auto& st = graph::state();
     const int bottom = top_ + height_ - 1;
-    auto col_fill = [&](int px, int a, int b, platform::Color c) {
+    const auto col_fill = [&](int px, int a, int b, platform::Color c) {
         const int y0 = a < top_ ? top_ : a;
         const int y1 = b > bottom ? bottom : b;
         if (y1 >= y0) {

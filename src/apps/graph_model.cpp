@@ -78,7 +78,7 @@ namespace {
 // Pre-2.23 formats: window.dat (raw GraphWindow) + yfuncs.txt
 // ("<enabled>\t<expr>\n" per slot). Read once, then superseded by
 // graphstate.dat; the old files are left in place but ignored.
-void migrate_legacy_files(platform::Storage& fs) {
+void migrate_legacy_files(const platform::Storage& fs) {
     GraphWindow w;
     if (fs.read_file(kWindowPath, reinterpret_cast<uint8_t*>(&w), sizeof(w)) ==
         static_cast<int>(sizeof(w))) {
