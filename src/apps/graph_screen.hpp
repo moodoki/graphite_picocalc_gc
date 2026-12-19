@@ -69,14 +69,44 @@ private:
     // Tstep (2pi/63) uses 64; very small Tstep values get truncated.
     static constexpr int kMaxCurvePoints = 340;
 
-    // Function mode: cached screen-y per column (kOffscreen = no point).
-    int16_t plot_y_[graph::kFunctionSlots][kWidth] = {};
-    bool active_[graph::kFunctionSlots] = {};
+    // Function mode (7x320 int16), parametric/polar/seq-time (2x6x340 int16),
+    // and seq web mode (3x320 + 2x3x340 int16) are mutually exclusive, so they
+    // share one union sized to the largest view (8,160 B vs 12,640 B separate).
+    union PlotCache {
+        int16_t func_y[graph::kFunctionSlots][kWidth];
+        struct {
+            int16_t x[graph::kParametricSlots][kMaxCurvePoints];
+            int16_t y[graph::kParametricSlots][kMaxCurvePoints];
+        } curve;
+        struct {
+            int16_t map_y[graph::kSeqSlots][kWidth];
+            int16_t x[graph::kSeqSlots][kMaxCurvePoints];
+            int16_t y[graph::kSeqSlots][kMaxCurvePoints];
+        } web;
+    };
+    static_assert(sizeof(PlotCache) ==
+                      2 * graph::kParametricSlots * kMaxCurvePoints * sizeof(int16_t),
+                  "PlotCache grew beyond curve view");
+    PlotCache cache_ = {};
 
-    // Parametric mode: cached pixel points per parameter step
-    // (ppy == kOffscreen = undefined at that step, pen up).
-    int16_t ppx_[graph::kParametricSlots][kMaxCurvePoints] = {};
-    int16_t ppy_[graph::kParametricSlots][kMaxCurvePoints] = {};
+    static bool web_mode() {
+        const auto& st = graph::state();
+        return st.mode == graph::Mode::kSeq && st.seq_style == 1;
+    }
+    int16_t* col_y(int slot) { return web_mode() ? cache_.web.map_y[slot] : cache_.func_y[slot]; }
+    const int16_t* col_y(int slot) const {
+        return web_mode() ? cache_.web.map_y[slot] : cache_.func_y[slot];
+    }
+    int16_t* curve_x(int slot) { return web_mode() ? cache_.web.x[slot] : cache_.curve.x[slot]; }
+    const int16_t* curve_x(int slot) const {
+        return web_mode() ? cache_.web.x[slot] : cache_.curve.x[slot];
+    }
+    int16_t* curve_y(int slot) { return web_mode() ? cache_.web.y[slot] : cache_.curve.y[slot]; }
+    const int16_t* curve_y(int slot) const {
+        return web_mode() ? cache_.web.y[slot] : cache_.curve.y[slot];
+    }
+
+    bool active_[graph::kFunctionSlots] = {};
     int16_t pcount_[graph::kParametricSlots] = {};
     bool pactive_[graph::kParametricSlots] = {};
 

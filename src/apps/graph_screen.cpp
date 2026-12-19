@@ -387,7 +387,7 @@ void GraphScreen::recompute_function(const graph::Viewport& vp) {
         double y = 0.0;
         bool defined = false;
         for (int px = 0; px < kWidth && src.next(&x, &y, &defined); ++px) {
-            plot_y_[fi][px] = defined ? clamp_px(vp.px_y(y)) : kOffscreen;
+            col_y(fi)[px] = defined ? clamp_px(vp.px_y(y)) : kOffscreen;
         }
         eng.free_compiled(compiled);
     }
@@ -424,11 +424,11 @@ void GraphScreen::recompute_parametric(const graph::Viewport& vp) {
         int n = 0;
         while (n < kMaxCurvePoints && src.next(&x, &y, &defined)) {
             if (defined) {
-                ppx_[p][n] = clamp_px(vp.px_x(x));
-                ppy_[p][n] = clamp_px(vp.px_y(y));
+                curve_x(p)[n] = clamp_px(vp.px_x(x));
+                curve_y(p)[n] = clamp_px(vp.px_y(y));
             } else {
-                ppx_[p][n] = 0;
-                ppy_[p][n] = kOffscreen;
+                curve_x(p)[n] = 0;
+                curve_y(p)[n] = kOffscreen;
             }
             ++n;
         }
@@ -465,11 +465,11 @@ void GraphScreen::recompute_polar(const graph::Viewport& vp) {
         int n = 0;
         while (n < kMaxCurvePoints && src.next(&x, &y, &defined)) {
             if (defined) {
-                ppx_[p][n] = clamp_px(vp.px_x(x));
-                ppy_[p][n] = clamp_px(vp.px_y(y));
+                curve_x(p)[n] = clamp_px(vp.px_x(x));
+                curve_y(p)[n] = clamp_px(vp.px_y(y));
             } else {
-                ppx_[p][n] = 0;
-                ppy_[p][n] = kOffscreen;
+                curve_x(p)[n] = 0;
+                curve_y(p)[n] = kOffscreen;
             }
             ++n;
         }
@@ -508,11 +508,11 @@ void GraphScreen::recompute_seq(const graph::Viewport& vp) {
             int n = 0;
             while (n < kMaxCurvePoints && src.next(&x, &y, &defined)) {
                 if (defined) {
-                    ppx_[s][n] = clamp_px(vp.px_x(x));
-                    ppy_[s][n] = clamp_px(vp.px_y(y));
+                    curve_x(s)[n] = clamp_px(vp.px_x(x));
+                    curve_y(s)[n] = clamp_px(vp.px_y(y));
                 } else {
-                    ppx_[s][n] = 0;
-                    ppy_[s][n] = kOffscreen;
+                    curve_x(s)[n] = 0;
+                    curve_y(s)[n] = kOffscreen;
                 }
                 ++n;
             }
@@ -526,7 +526,7 @@ void GraphScreen::recompute_seq(const graph::Viewport& vp) {
         active_[s] = true;
         for (int px = 0; px < kWidth; ++px) {
             const double y = math::seqexpr::map_value(s, vp.data_x(px));
-            plot_y_[s][px] = std::isfinite(y) ? clamp_px(vp.px_y(y)) : kOffscreen;
+            col_y(s)[px] = std::isfinite(y) ? clamp_px(vp.px_y(y)) : kOffscreen;
         }
         const long n0 = static_cast<long>(std::round(st.n_min));
         const long nmax = static_cast<long>(std::round(st.n_max));
@@ -537,11 +537,11 @@ void GraphScreen::recompute_seq(const graph::Viewport& vp) {
             if (!std::isfinite(prev) || !std::isfinite(cur)) {
                 break;
             }
-            ppx_[s][n] = clamp_px(vp.px_x(prev));
-            ppy_[s][n] = clamp_px(vp.px_y(cur));
+            curve_x(s)[n] = clamp_px(vp.px_x(prev));
+            curve_y(s)[n] = clamp_px(vp.px_y(cur));
             ++n;
-            ppx_[s][n] = clamp_px(vp.px_x(cur));
-            ppy_[s][n] = clamp_px(vp.px_y(cur));
+            curve_x(s)[n] = clamp_px(vp.px_x(cur));
+            curve_y(s)[n] = clamp_px(vp.px_y(cur));
             ++n;
             prev = cur;
         }
@@ -824,7 +824,7 @@ void GraphScreen::draw_function(gfx::Framebuffer& fb, int fi, bool thick) const 
     graph::Plotter plotter;
     plotter.begin();
     for (int px = 0; px < kWidth; ++px) {
-        const int py = plot_y_[fi][px];
+        const int py = col_y(fi)[px];
         plotter.point(fb, px, py, py != kOffscreen, style);
     }
 }
@@ -851,7 +851,7 @@ void GraphScreen::draw_shades(gfx::Framebuffer& fb) const {
         }
         const platform::Color c = function_color_dim(fi);
         for (int px = 0; px < kWidth; ++px) {
-            const int py = plot_y_[fi][px];
+            const int py = col_y(fi)[px];
             if (py == kOffscreen) {
                 continue;
             }
@@ -865,8 +865,8 @@ void GraphScreen::draw_shades(gfx::Framebuffer& fb) const {
     if (shade_lo_ >= 0 && shade_hi_ >= 0 && active_[shade_lo_] && active_[shade_hi_]) {
         const platform::Color c = function_color_dim(shade_lo_);
         for (int px = 0; px < kWidth; ++px) {
-            const int pl = plot_y_[shade_lo_][px];
-            const int pu = plot_y_[shade_hi_][px];
+            const int pl = col_y(shade_lo_)[px];
+            const int pu = col_y(shade_hi_)[px];
             if (pl == kOffscreen || pu == kOffscreen) {
                 continue;
             }
@@ -1013,7 +1013,7 @@ void GraphScreen::draw_param_curve(gfx::Framebuffer& fb, int p) const {
     graph::Plotter plotter;
     plotter.begin();
     for (int i = 0; i < pcount_[p]; ++i) {
-        plotter.point(fb, ppx_[p][i], ppy_[p][i], ppy_[p][i] != kOffscreen, style);
+        plotter.point(fb, curve_x(p)[i], curve_y(p)[i], curve_y(p)[i] != kOffscreen, style);
     }
 }
 
@@ -1032,8 +1032,8 @@ void GraphScreen::draw_trace(gfx::Framebuffer& fb) const {
             return;
         }
         const int i = trace_.index;
-        px = ppx_[p][i];
-        py = ppy_[p][i];
+        px = curve_x(p)[i];
+        py = curve_y(p)[i];
         const auto& st = graph::state();
         const bool polar = mode() == graph::Mode::kPolar;
         const bool seq = mode() == graph::Mode::kSeq;
@@ -1092,7 +1092,7 @@ void GraphScreen::draw_trace(gfx::Framebuffer& fb) const {
         }
     } else {
         px = trace_.index;
-        py = plot_y_[trace_.slot][px];
+        py = col_y(trace_.slot)[px];
         const double x = vp.data_x(px);
         char xb[24];
         char yb[24];
@@ -1132,10 +1132,10 @@ int GraphScreen::indep_px(double v) const {
                 return -1;
             }
             const int i = static_cast<int>(std::round((v - mn) / stp));
-            if (i < 0 || i >= pcount_[p] || ppy_[p][i] == kOffscreen) {
+            if (i < 0 || i >= pcount_[p] || curve_y(p)[i] == kOffscreen) {
                 return -1;
             }
-            return ppx_[p][i];
+            return curve_x(p)[i];
         }
         default:
             return viewport().px_x(v);
@@ -1150,12 +1150,12 @@ void GraphScreen::cursor_point(int* px, int* py) const {
             *py = kOffscreen;
             return;
         }
-        *px = ppx_[p][trace_.index];
-        *py = ppy_[p][trace_.index];
+        *px = curve_x(p)[trace_.index];
+        *py = curve_y(p)[trace_.index];
         return;
     }
     *px = trace_.index;
-    *py = plot_y_[trace_.slot][*px];
+    *py = col_y(trace_.slot)[*px];
 }
 
 void GraphScreen::draw_readout_strip(gfx::Framebuffer& fb, const char* line) const {
@@ -1192,7 +1192,7 @@ void GraphScreen::draw_analysis(gfx::Framebuffer& fb) const {
                 c1 = c1 >= kWidth ? kWidth - 1 : c1;
                 const int axis = clamp_px(vp.px_y(0.0));
                 for (int c = c0; c <= c1; ++c) {
-                    const int py = plot_y_[s.slot][c];
+                    const int py = col_y(s.slot)[c];
                     if (py == kOffscreen) {
                         continue;
                     }
