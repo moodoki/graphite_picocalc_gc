@@ -45,6 +45,7 @@ pick() {
 }
 SIZE="$(pick size)"
 NM="$(pick nm)"
+READELF="$(pick readelf)"
 FILT="$(pick c++filt)"
 OBJDUMP="$(pick objdump)"
 
@@ -118,9 +119,50 @@ echo "== Top $TOPN bss symbols (bytes, demangled) =="
 echo
 
 echo "== Top $TOPN data symbols (bytes, demangled) =="
-"$NM" --print-size --size-sort --radix=d "$ELF" \
-    | awk '$3 ~ /^[dD]$/ {print $2, $4}' | sort -rn | head -n "$TOPN" \
-    | while read -r sz sym; do printf "%8s  %s\n" "$((10#$sz))" "$("$FILT" "$sym")"; done
+# arm-none-eabi-nm marks `.data` symbols as t/T on Pico because the SDK
+# gives `.data` SHF_EXECINSTR (for RAM-resident functions). Filter symbols
+# from readelf by falling inside the `.data` section's [vma, vma + size).
+"$READELF" -SW "$ELF" | python3 -c '
+import re, subprocess, sys
+elf, readelf, filt, topn = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+data_lo = data_hi = None
+for line in sys.stdin:
+    m = re.search(r"\s\.data\s+\S+\s+([0-9a-fA-F]+)\s+[0-9a-fA-F]+\s+([0-9a-fA-F]+)", line)
+    if m:
+        data_lo = int(m.group(1), 16)
+        data_hi = data_lo + int(m.group(2), 16)
+        break
+if data_lo is None:
+    print("  (.data section not found)")
+    sys.exit(0)
+out = subprocess.check_output([readelf, "-sW", elf], text=True)
+syms = []
+for line in out.splitlines():
+    parts = line.split()
+    if len(parts) < 8:
+        continue
+    # Num: Value Size Type Bind Vis Ndx Name
+    try:
+        val = int(parts[1], 16)
+        sz = int(parts[2], 0)
+    except ValueError:
+        continue
+    typ = parts[3]
+    if sz <= 0 or typ in ("SECTION", "FILE") or parts[6] == "UND":
+        continue
+    if data_lo <= val < data_hi:
+        syms.append((sz, parts[7]))
+syms.sort(key=lambda t: (-t[0], t[1]))
+top = syms[:topn]
+if not top:
+    print("  (none)")
+    sys.exit(0)
+demangled = subprocess.check_output(
+    [filt], input="\n".join(s for _, s in top) + "\n", text=True
+).splitlines()
+for (sz, _), name in zip(top, demangled):
+    print("%8d  %s" % (sz, name))
+' "$ELF" "$READELF" "$FILT" "$TOPN"
 echo
 
 # Stack, not static RAM — but the same kind of budget, and until D47 it was
