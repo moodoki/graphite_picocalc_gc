@@ -139,11 +139,13 @@ calc_t pivot_eps_t(const Array& a) {
 
 template <typename Ops>
 void read_row_t(const Array& a, int r, RowBuf& buf) {
+    const scratch::ComputeLease lease(scratch::Owner::kMatops);
     Ops::read(a, r * a.dim(1), a.dim(1), buf);
 }
 
 template <typename Ops>
 void write_row_t(Array& a, int r, const RowBuf& buf) {
+    const scratch::ComputeLease lease(scratch::Owner::kMatops);
     Ops::write(a, r * a.dim(1), a.dim(1), buf);
 }
 
@@ -900,6 +902,7 @@ bool eigen_core(const Array& a, Complex* eig, int* out_count, const char** err) 
         return false;
     }
     // n <= 10: the whole problem fits an SRAM scratch matrix.
+    const scratch::ComputeLease lease(scratch::Owner::kMatops);
     calc_t h[kMaxEigen][kMaxEigen];
     for (int r = 0; r < n; ++r) {
         a.read_range(r * n, n, g_rowa.d);

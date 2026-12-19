@@ -45,7 +45,7 @@ echo "== Compiling + linking test_layout =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra \
     -Isrc \
     tests/host/test_layout.cpp src/render/layout_builder.cpp \
-    src/render/pool.cpp \
+    src/render/pool.cpp src/math/scratch.cpp \
     -o "$OUT/test_layout"
 
 echo "== Compiling + linking test_graph =="

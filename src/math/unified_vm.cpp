@@ -612,6 +612,7 @@ struct Machine {
 
     // Apply `ap` elementwise. Any argument may be a list; the rest broadcast.
     bool broadcast(const Applier& ap, const Value* args, int argc) {
+        const scratch::ComputeLease lease(scratch::Owner::kUnifiedVm);
         int len = -1;
         bool any_complex = false;
         for (int i = 0; i < argc; ++i) {

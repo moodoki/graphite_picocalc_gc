@@ -81,6 +81,7 @@ bool chunk_finite(const calc_t* buf, int m) {
 // Deliberately NOT stats::one_var — that also runs the (much more
 // expensive) quartile rank selection the t machinery doesn't need.
 bool mean_sd(const Array& a, calc_t* mean, calc_t* sd, int* n_out) {
+    const scratch::ComputeLease lease(scratch::Owner::kInfer);
     const int n = a.size();
     if (!all_double(a) || n < 2) {
         return false;
@@ -115,6 +116,7 @@ bool mean_sd(const Array& a, calc_t* mean, calc_t* sd, int* n_out) {
 // Mean + sample sd of a streamed elementwise difference a[i] - b[i]
 // (Welford over chunks would be overkill; two-pass centered sums).
 bool diff_mean_sd(const Array& a, const Array& b, calc_t* mean, calc_t* sd, int* n_out) {
+    const scratch::ComputeLease lease(scratch::Owner::kInfer);
     const int n = a.size();
     if (!all_double(a) || !all_double(b) || n != b.size() || n < 2) {
         return false;
@@ -325,6 +327,7 @@ TestResult prop_test_2samp(int x1, int n1, int x2, int n2, Alt alt) {
 // ---- chi-square ----
 
 TestResult chisq_gof(const Array& observed, const Array& expected) {
+    const scratch::ComputeLease lease(scratch::Owner::kInfer);
     if (!all_double(observed) || !all_double(expected)) {
         return test_error("Complex lists not supported");
     }
@@ -361,6 +364,7 @@ TestResult chisq_gof(const Array& observed, const Array& expected) {
 }
 
 TestResult chisq_test_2way(const Array* const cols[], int ncols) {
+    const scratch::ComputeLease lease(scratch::Owner::kInfer);
     if (ncols < 2) {
         return test_error("Need >=2 columns");
     }
@@ -492,6 +496,7 @@ TestResult anova_oneway(const Array* const groups[], int group_count) {
 // ---- linear regression t-test ----
 
 TestResult linreg_test(const Array& x, const Array& y, Alt alt) {
+    const scratch::ComputeLease lease(scratch::Owner::kInfer);
     if (!all_double(x) || !all_double(y)) {
         return test_error("Complex lists not supported");
     }

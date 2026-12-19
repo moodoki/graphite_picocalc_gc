@@ -8,6 +8,7 @@
 #include "math/cas/parser.hpp"
 #include "math/cas/serialize.hpp"
 #include "math/cas/simplify.hpp"
+#include "math/scratch.hpp"
 #include "math/format.hpp"
 #include "math/frac.hpp"
 #include "math/types.hpp"
@@ -543,6 +544,7 @@ bool exact_form(const char* input, double numeric, char* out, std::size_t out_le
         return false;
     }
 
+    const math::scratch::ComputeLease cas_lease(math::scratch::Owner::kCas);
     g_cas_pool.reset();
     Expr* tree = parse_expr(input, nullptr);
     if (tree == nullptr || !literals_ok(tree)) {

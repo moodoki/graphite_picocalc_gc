@@ -788,11 +788,19 @@ RegressionResult sinusoid_fit(const Array& xs, const Array& ys) {
     // Frequency scan: for each candidate b, y = p·sin(bx) + q·cos(bx)
     // + d is linear — one streaming pass accumulates every candidate's
     // 3x3 normal equations at once, then the best SSE seeds LM.
+    // Overlay acc (3,584 B) and bs (512 B) in math::scratch::compute_region()
+    // right after g_bx/g_by/g_bf (6,144 B) to save both SRAM and core-0 stack.
     constexpr int kMaxCand = 64;
-    static calc_t acc[kMaxCand][7];  // ss, sc, cc, s1, c1, ys, yc
+    constexpr std::size_t kSinOff = sizeof(g_bx) + sizeof(g_by) + sizeof(g_bf);
+    constexpr std::size_t kAccBytes = kMaxCand * 7 * sizeof(calc_t);
+    constexpr std::size_t kBsBytes = kMaxCand * sizeof(calc_t);
+    static_assert(kSinOff + kAccBytes + kBsBytes <= scratch::kComputeBytes,
+                  "sinusoid_fit scratch exceeds shared compute region");
+    auto& acc = *reinterpret_cast<calc_t (*)[kMaxCand][7]>(scratch::compute_region() + kSinOff);
+    auto& bs = *reinterpret_cast<calc_t (*)[kMaxCand]>(scratch::compute_region() + kSinOff +
+                                                       kAccBytes);
     const calc_t max_cycles = static_cast<calc_t>(n) / 2 < 16 ? static_cast<calc_t>(n) / 2 : 16;
     int ncand = 0;
-    calc_t bs[kMaxCand];
     for (int q = 2; static_cast<calc_t>(q) * 0.25 <= max_cycles && ncand < kMaxCand; ++q) {
         bs[ncand++] = 2 * kPi * (static_cast<calc_t>(q) * 0.25) / span;
     }
@@ -1025,14 +1033,17 @@ RegressionResult linearized_fit(const Array& xs, const Array& ys, RegressionType
 }  // namespace
 
 OneVarStats one_var(const Array& data) {
+    const scratch::ComputeLease lease(scratch::Owner::kStats);
     return one_var_impl(data, nullptr);
 }
 
 OneVarStats one_var_weighted(const Array& data, const Array& freq) {
+    const scratch::ComputeLease lease(scratch::Owner::kStats);
     return one_var_impl(data, &freq);
 }
 
 TwoVarStats two_var(const Array& x, const Array& y) {
+    const scratch::ComputeLease lease(scratch::Owner::kStats);
     TwoVarStats s;
     if (x.dtype() != Dtype::kDouble || y.dtype() != Dtype::kDouble) {
         s.error = kErrComplex;  // Real-only (D37)
@@ -1086,6 +1097,7 @@ TwoVarStats two_var(const Array& x, const Array& y) {
 }
 
 RegressionResult regress(const Array& x, const Array& y, RegressionType type) {
+    const scratch::ComputeLease lease(scratch::Owner::kStats);
     switch (type) {
         case RegressionType::kLinear:
             return poly_fit(x, y, 1, type);
