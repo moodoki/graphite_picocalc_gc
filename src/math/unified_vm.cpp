@@ -237,8 +237,8 @@ struct CFn {
 };
 
 const CFn kComplexFns[] = {
-    {"exp", c_exp}, {"ln", c_ln},     {"sin", m_sin},   {"cos", m_cos},
-    {"tan", m_tan}, {"asin", m_asin}, {"acos", m_acos}, {"atan", m_atan},
+    {"ln", c_ln},     {"sin", m_sin},   {"cos", m_cos},   {"tan", m_tan},
+    {"asin", m_asin}, {"acos", m_acos}, {"atan", m_atan},
 };
 
 Complex (*complex_variant(const char* name))(const Complex&) {
@@ -532,18 +532,15 @@ struct Machine {
             return true;
         }
 
-        // Help-only rows (fn == nullptr) are the matrix functions, which land
+        // Help-only rows (!has_fn) are the matrix functions, which land
         // with 5.2.7 — the list ones are dispatched from kCallList instead.
-        if (d.fn == nullptr) {
+        if (!d.has_fn) {
             return fail("Syntax error");
         }
         if (d.arity != argc) {
             return fail("Syntax error");
         }
 
-        // The catalog stores plain double-taking function pointers behind a
-        // const void*, exactly as engine.cpp:194-200 hands them to tinyexpr.
-        // Absorbing the catalogue is this dispatch, not sixty ports.
         const double a0 = argc > 0 ? args[0].r : 0.0;
         const double a1 = argc > 1 ? args[1].r : 0.0;
         const double a2 = argc > 2 ? args[2].r : 0.0;
@@ -551,20 +548,19 @@ struct Machine {
         double v = 0.0;
         switch (argc) {
             case 0:
-                v = reinterpret_cast<double (*)()>(d.fn)();
+                v = d.fn.f0();
                 break;
             case 1:
-                v = reinterpret_cast<double (*)(double)>(d.fn)(a0);
+                v = d.fn.f1(a0);
                 break;
             case 2:
-                v = reinterpret_cast<double (*)(double, double)>(d.fn)(a0, a1);
+                v = d.fn.f2(a0, a1);
                 break;
             case 3:
-                v = reinterpret_cast<double (*)(double, double, double)>(d.fn)(a0, a1, a2);
+                v = d.fn.f3(a0, a1, a2);
                 break;
             default:
-                v = reinterpret_cast<double (*)(double, double, double, double)>(d.fn)(a0, a1, a2,
-                                                                                       a3);
+                v = d.fn.f4(a0, a1, a2, a3);
                 break;
         }
         *out = Value::real(v);
@@ -616,6 +612,7 @@ struct Machine {
 
     // Apply `ap` elementwise. Any argument may be a list; the rest broadcast.
     bool broadcast(const Applier& ap, const Value* args, int argc) {
+        const scratch::ComputeLease lease(scratch::Owner::kUnifiedVm);
         int len = -1;
         bool any_complex = false;
         for (int i = 0; i < argc; ++i) {
@@ -775,7 +772,7 @@ struct Machine {
             }
         }
         if (any_list(args, argc)) {
-            if (d.fn == nullptr) {
+            if (!d.has_fn) {
                 return fail("Syntax error");
             }
             Applier ap;

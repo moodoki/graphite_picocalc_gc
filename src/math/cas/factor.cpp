@@ -109,7 +109,7 @@ Expr* factor(const Expr* expr, char var) {
     if (all_int) {
         long g = 0;
         for (int i = 0; i <= m; ++i) {
-            g = igcd(g, static_cast<long>(std::llround(r[i])));
+            g = igcd(g, static_cast<long>(std::round(r[i])));
         }
         if (g > 1) {
             content = static_cast<double>(g);
@@ -125,7 +125,7 @@ Expr* factor(const Expr* expr, char var) {
     bool changed = true;
     while (m >= 1 && changed && nlin < kMaxDeg) {
         changed = false;
-        const long c0 = static_cast<long>(std::llround(r[0]));
+        const long c0 = static_cast<long>(std::round(r[0]));
         if (c0 == 0) {
             break;
         }

@@ -1607,6 +1607,15 @@ void test_store_real_gate() {
     const char* err = nullptr;
     check(eval("sqrt(-4)", &v, &err, Mode::kProbe, &c), "the probe computes sqrt(-4)");
     check(v.kind == Kind::kComplex && std::fabs(v.c.im - 2) < 1e-9, "and it is 2i");
+
+    // 0^0 and 0^-1 agree with pow() and tinyexpr (Issue #90).
+    check(eval("0^0", &v, &err, Mode::kProbe, &c) && v.kind == Kind::kReal && v.r == 1.0,
+          "0^0 is 1");
+    check(eval("0^2", &v, &err, Mode::kProbe, &c) && v.kind == Kind::kReal && v.r == 0.0,
+          "0^2 is 0");
+    check(eval("0^-1", &v, &err, Mode::kProbe, &c) && v.kind == Kind::kReal && std::isinf(v.r) &&
+              v.r > 0,
+          "0^-1 is +Inf");
 }
 
 }  // namespace

@@ -82,7 +82,8 @@ LayoutNode* make_text(const char* s, int len, const Metrics& m) {
 bool is_call(const LayoutNode* n) {
     // name(args): a Text name followed by a Paren. The name is normally
     // alphabetic, but sqrt renders as the single radical glyph.
-    if (n->type != NodeType::kHBox || n->h.count != 2 || n->h.items[0]->type != NodeType::kText) {
+    if (n == nullptr || n->type != NodeType::kHBox || n->h.count != 2 || n->h.items[0] == nullptr ||
+        n->h.items[1] == nullptr || n->h.items[0]->type != NodeType::kText) {
         return false;
     }
     if (n->h.items[0]->t.text[0] == gfx::kGlyphSqrt) {
@@ -348,6 +349,9 @@ struct Parser {
                 // ')' as a stray-punctuation text node and make_paren
                 // would then add its own — "rand())".
                 LayoutNode* args = *p == ')' ? make_text("", 0, m) : parse_expr();
+                if (args == nullptr) {
+                    return nullptr;
+                }
                 skip_spaces();
                 if (*p == ')') {
                     ++p;
@@ -387,10 +391,16 @@ struct Parser {
             return make_text(ell, 1, m);
         }
         LayoutNode* base = parse_atom();
+        if (base == nullptr) {
+            return nullptr;
+        }
         skip_spaces();
         if (*p == '^') {
             ++p;
             LayoutNode* exp = parse_power();
+            if (exp == nullptr) {
+                return nullptr;
+            }
             return make_super(base, exp);
         }
         return base;
@@ -402,6 +412,9 @@ struct Parser {
         if (*p == '-') {
             ++p;
             LayoutNode* rhs = parse_power();
+            if (rhs == nullptr) {
+                return nullptr;
+            }
             LayoutNode* minus = make_text("-", 1, m);
             LayoutNode* pair[2] = {minus, rhs};
             return make_hbox(pair, 2);
@@ -413,6 +426,9 @@ struct Parser {
     // are "simple", else inline (D2).
     LayoutNode* parse_term() {
         LayoutNode* cur = parse_unary();
+        if (cur == nullptr) {
+            return nullptr;
+        }
         skip_spaces();
         if (*p != '*' && *p != '/') {
             return cur;  // Single factor — no staging needed at all.
@@ -433,6 +449,9 @@ struct Parser {
             }
             ++p;
             LayoutNode* rhs = parse_unary();
+            if (rhs == nullptr) {
+                return nullptr;
+            }
             if (op == '/' && is_simple(cur) && is_simple(rhs) && count == 0) {
                 cur = make_fraction(cur, rhs, m);
             } else {
@@ -460,6 +479,9 @@ struct Parser {
     // term (('+'|'-') term)*
     LayoutNode* parse_expr() {
         LayoutNode* first = parse_term();
+        if (first == nullptr) {
+            return nullptr;
+        }
         skip_spaces();
         if ((*p != '+' && *p != '-')) {
             return first;  // Single term — no staging needed.
@@ -483,6 +505,9 @@ struct Parser {
                 items[count++] = make_text(op == '+' ? "+" : "-", 1, m);
             }
             LayoutNode* rhs = parse_term();
+            if (rhs == nullptr) {
+                return nullptr;
+            }
             if (count < cap) {
                 items[count++] = rhs;
             }

@@ -1,0 +1,5 @@
+# A filename longer than the file list's name column (#73).
+#
+# Files is launcher row 3; notes is the third folder in the fixture root.
+f6 down down enter
+down down enter

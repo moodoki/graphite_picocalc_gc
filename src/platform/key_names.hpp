@@ -26,8 +26,9 @@ const char* key_name(Key key);
 // Key::kNone when the name is not one of ours.
 Key key_from_name(const char* name);
 
-// The Key a printable character arrives as. Letters and digits have their
-// own enumerators (the driver sets both `key` and `ch` for them), so a
+// The Key a printable character arrives as. Letters, digits, and the
+// calculator operators/punctuation (., +, -, *, /, ^, (, ), ,, =, ' ') have
+// their own enumerators (the driver sets both `key` and `ch` for them), so a
 // synthesised event must set the same one a real keypress would or
 // is_held() and any handler switching on `key` will disagree with the
 // hardware. Anything else is Key::kPrintable, read through `ch`.

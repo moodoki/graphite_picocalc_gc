@@ -9,6 +9,7 @@
 #include "math/list_ops.hpp"
 #include "math/lists.hpp"
 #include "math/named_lists.hpp"
+#include "math/scratch.hpp"
 #include "math/stats.hpp"
 
 namespace graph {
@@ -39,13 +40,23 @@ const platform::Color kPlotColors[kStatPlotSlots] = {
     platform::Color::from_rgb(230, 80, 230),  // Plot3 magenta
 };
 
-math::calc_t g_buf_x[kChunk];
-math::calc_t g_buf_y[kChunk];
+// Scratch buffers overlay math::scratch::compute_region() (recompute-only;
+// draw_slot never touches them — boxplot outliers are cached into g_points).
+constexpr std::size_t kBufXOff = 0;
+constexpr std::size_t kBufYOff = kBufXOff + kChunk * sizeof(math::calc_t);
+constexpr std::size_t kTmpPxOff = kBufYOff + kChunk * sizeof(math::calc_t);
+constexpr std::size_t kTmpPyOff = kTmpPxOff + kMaxCachedPoints * sizeof(int16_t);
+static_assert(kTmpPyOff + kMaxCachedPoints * sizeof(int16_t) <= math::scratch::kComputeBytes,
+              "stat_plot scratch exceeds shared compute region");
 
-// Normprob scratch: sorted data + matching normal quantiles, one pair
-// per slot (Array-backed so 10000-element PSRAM lists work).
-math::Array g_np_sorted[kStatPlotSlots];
-math::Array g_np_quant[kStatPlotSlots];
+math::calc_t (&g_buf_x)[kChunk] =
+    *reinterpret_cast<math::calc_t (*)[kChunk]>(math::scratch::compute_region() + kBufXOff);
+math::calc_t (&g_buf_y)[kChunk] =
+    *reinterpret_cast<math::calc_t (*)[kChunk]>(math::scratch::compute_region() + kBufYOff);
+
+// Normprob scratch was formerly file-static per slot, which kept ArrayStore
+// slabs pinned after recompute_slot finished (draw_slot only reads g_points).
+// It now lives as locals inside recompute_slot's kNormalProb branch.
 
 struct Cache {
     bool valid = false;
@@ -79,8 +90,10 @@ struct PointCache {
     int bucket_start[kStripBuckets + 1] = {};
 };
 PointCache g_points[kStatPlotSlots];
-int16_t g_tmp_px[kMaxCachedPoints];
-int16_t g_tmp_py[kMaxCachedPoints];
+int16_t (&g_tmp_px)[kMaxCachedPoints] =
+    *reinterpret_cast<int16_t (*)[kMaxCachedPoints]>(math::scratch::compute_region() + kTmpPxOff);
+int16_t (&g_tmp_py)[kMaxCachedPoints] =
+    *reinterpret_cast<int16_t (*)[kMaxCachedPoints]>(math::scratch::compute_region() + kTmpPyOff);
 
 int strip_bucket(int py) {
     int b = py / config::kStripHeight;
@@ -210,8 +223,6 @@ void recompute_slot(int slot, const Viewport& vp) {
     g_points[slot].count = 0;
     g_points[slot].bucketed = false;
     if (!p.enabled) {
-        g_np_sorted[slot].clear();
-        g_np_quant[slot].clear();
         return;
     }
     const math::Array& x = list_of(p.x_list);
@@ -230,6 +241,7 @@ void recompute_slot(int slot, const Viewport& vp) {
             if (y.size() != n) {
                 return;  // Length mismatch — plot skipped
             }
+            const math::scratch::ComputeLease lease(math::scratch::Owner::kStatPlot);
             cache_points(x, &y, n, vp, g_points[slot], &c.x_lo, &c.x_hi, &c.y_lo, &c.y_hi);
             if (g_points[slot].count < 1) {
                 return;
@@ -241,6 +253,7 @@ void recompute_slot(int slot, const Viewport& vp) {
             break;
         }
         case StatPlotType::kHistogram: {
+            const math::scratch::ComputeLease lease(math::scratch::Owner::kStatPlot);
             double lo = 0;
             double hi = 0;
             if (!stream_min_max(x, &lo, &hi)) {
@@ -295,6 +308,13 @@ void recompute_slot(int slot, const Viewport& vp) {
             c.fence_lo = s.q1 - 1.5 * iqr;
             c.fence_hi = s.q3 + 1.5 * iqr;
             // Whiskers: extremes within the fences (modified box plot).
+            // Cache visible outlier pixel x coordinates in g_points[slot] so
+            // draw_slot never reads g_buf_x or re-streams PSRAM per strip.
+            // Acquire the scratch lease only AFTER math::stats::one_var(x)
+            // releases its own kStats lease.
+            const math::scratch::ComputeLease lease(math::scratch::Owner::kStatPlot);
+            PointCache& outliers = g_points[slot];
+            outliers.count = 0;
             bool first = true;
             for (int at = 0; at < n; at += kChunk) {
                 const int m = n - at < kChunk ? n - at : kChunk;
@@ -302,6 +322,11 @@ void recompute_slot(int slot, const Viewport& vp) {
                 for (int i = 0; i < m; ++i) {
                     const double v = g_buf_x[i];
                     if (v < c.fence_lo || v > c.fence_hi) {
+                        const int px = vp.px_x(v);
+                        if (px >= -4 && px <= platform::kScreenW + 4 &&
+                            outliers.count < kMaxCachedPoints) {
+                            outliers.px[outliers.count++] = static_cast<int16_t>(px);
+                        }
                         continue;
                     }
                     if (first) {
@@ -324,28 +349,31 @@ void recompute_slot(int slot, const Viewport& vp) {
             if (n < 2) {
                 return;
             }
-            // Sorted copy + Blom quantiles, cached as Arrays so render
-            // never calls ndtri (Pico 1 softfloat).
-            if (!math::listops::copy(x, g_np_sorted[slot]) ||
-                !math::listops::sort_asc(g_np_sorted[slot])) {
+            // Sorted copy + Blom quantiles, cached as local Arrays so render
+            // never calls ndtri (Pico 1 softfloat) and slabs are freed as soon
+            // as cache_points finishes.
+            math::Array np_sorted;
+            math::Array np_quant;
+            if (!math::listops::copy(x, np_sorted) || !math::listops::sort_asc(np_sorted)) {
                 return;
             }
-            if (!g_np_quant[slot].resize(n)) {
+            if (!np_quant.resize(n)) {
                 return;
             }
+            const math::scratch::ComputeLease lease(math::scratch::Owner::kStatPlot);
             for (int at = 0; at < n; at += kChunk) {
                 const int m = n - at < kChunk ? n - at : kChunk;
                 for (int i = 0; i < m; ++i) {
                     const double a = (at + i + 1 - 0.375) / (n + 0.25);
                     g_buf_y[i] = math::dist::normal_inv(a, 0, 1);
                 }
-                g_np_quant[slot].write_range(at, m, g_buf_y);
+                np_quant.write_range(at, m, g_buf_y);
             }
-            c.x_lo = g_np_sorted[slot].get(0);
-            c.x_hi = g_np_sorted[slot].get(n - 1);
-            c.y_lo = g_np_quant[slot].get(0);
-            c.y_hi = g_np_quant[slot].get(n - 1);
-            cache_points(g_np_sorted[slot], &g_np_quant[slot], n, vp, g_points[slot]);
+            c.x_lo = np_sorted.get(0);
+            c.x_hi = np_sorted.get(n - 1);
+            c.y_lo = np_quant.get(0);
+            c.y_hi = np_quant.get(n - 1);
+            cache_points(np_sorted, &np_quant, n, vp, g_points[slot]);
             bucket_sort(g_points[slot]);  // Dots only — order-independent
             c.valid = true;
             break;
@@ -376,10 +404,15 @@ void draw_mark(gfx::Framebuffer& fb, int px, int py, int mark, platform::Color c
 // Draws a bucket-sorted PointCache, visiting only the bucket(s) that
 // overlap the framebuffer's current strip clip range (perf fix above) —
 // on Pico 2 that's a single "bucket range" spanning the whole screen, on
-// Pico 1 it's the 1-2 buckets under the current 16-line strip.
+// Pico 1 it's the bucket under the current strip and its neighbours.
+//
+// Neighbours, because a point is bucketed by its centre row but a mark is
+// taller than one row: one centred just outside the strip still has pixels
+// in it. Without the margin those pixels were simply never drawn.
 void draw_bucketed(gfx::Framebuffer& fb, const PointCache& pc, int mark, platform::Color color) {
-    const int b0 = strip_bucket(fb.clip_y0());
-    const int b1 = strip_bucket(fb.clip_y1() - 1);
+    constexpr int kMarkReach = 2;  // draw_mark's furthest row from py
+    const int b0 = strip_bucket(fb.clip_y0() - kMarkReach);
+    const int b1 = strip_bucket(fb.clip_y1() - 1 + kMarkReach);
     for (int b = b0; b <= b1; ++b) {
         for (int i = pc.bucket_start[b]; i < pc.bucket_start[b + 1]; ++i) {
             draw_mark(fb, pc.px[i], pc.py[i], mark, color);
@@ -394,7 +427,6 @@ void draw_slot(gfx::Framebuffer& fb, const Viewport& vp, int slot) {
         return;
     }
     const platform::Color color = kPlotColors[slot];
-    const math::Array& x = list_of(p.x_list);
 
     switch (p.type) {
         case StatPlotType::kScatter: {
@@ -448,21 +480,13 @@ void draw_slot(gfx::Framebuffer& fb, const Viewport& vp, int slot) {
             fb.draw_hline(pq3, cy, phi - pq3, color);
             fb.draw_vline(plo, cy - 4, 9, color);
             fb.draw_vline(phi, cy - 4, 9, color);
-            // Outliers past the fences, streamed — but this slot's whole
-            // band lives on one fixed row, so if `cy` isn't even in the
-            // current strip, none of these marks would land on it. Skip
-            // the streamed scan entirely on the ~19/20 strips that don't
-            // contain it (perf fix, same principle as draw_bucketed).
-            if (cy >= fb.clip_y0() && cy < fb.clip_y1()) {
-                for (int at = 0; at < c.n; at += kChunk) {
-                    const int m = c.n - at < kChunk ? c.n - at : kChunk;
-                    x.read_range(at, m, g_buf_x);
-                    for (int i = 0; i < m; ++i) {
-                        const double v = g_buf_x[i];
-                        if (v < c.fence_lo || v > c.fence_hi) {
-                            draw_mark(fb, vp.px_x(v), cy, 1, color);
-                        }
-                    }
+            // Outliers past the fences, cached in g_points[slot] during
+            // recompute_slot. Guard with the mark's +-2 px half-height so marks
+            // crossing a strip boundary are never clipped on Pico 1.
+            if (cy + 2 >= fb.clip_y0() && cy - 2 < fb.clip_y1()) {
+                const PointCache& outliers = g_points[slot];
+                for (int i = 0; i < outliers.count; ++i) {
+                    draw_mark(fb, outliers.px[i], cy, 1, color);
                 }
             }
             break;

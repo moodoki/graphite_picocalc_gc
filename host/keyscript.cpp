@@ -47,6 +47,14 @@ bool queue_key(const char* name) {
     }
 
     platform::KeyEvent ev;
+    // "alt+p": the key with Alt down, as the STM32 reports it -- the flag on
+    // the event, not a separate key the screens would have to see first.
+    static constexpr char kAltPrefix[] = "alt+";
+    constexpr std::size_t kAltLen = sizeof(kAltPrefix) - 1;
+    if (std::strncmp(name, kAltPrefix, kAltLen) == 0 && name[kAltLen] != 0) {
+        ev.alt_held = true;
+        name += kAltLen;
+    }
     ev.key = platform::key_from_name(name);
     if (ev.key == platform::Key::kNone) {
         if (std::strlen(name) != 1) {

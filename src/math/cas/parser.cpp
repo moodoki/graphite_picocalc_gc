@@ -19,7 +19,7 @@ const char* const kFuncNames[] = {
 };
 
 // Named constants (nullary FUNC nodes), matched without a following '('.
-const char* const kConstNames[] = {"pi"};
+const char* const kConstNames[] = {"pi", "e"};
 
 // Nesting cap (D45). Every level of parens, function argument or unary sign
 // costs a chain of parse_* frames, and the tree it builds is then walked
@@ -189,8 +189,14 @@ struct Parser {
             return nullptr;
         }
         if (peek() == '^') {
+            if (depth >= kMaxDepth) {
+                fail("too deeply nested");
+                return nullptr;
+            }
             ++p;
+            ++depth;
             Expr* exp = parse_unary();  // right-associative; allows x^-1, x^2^3
+            --depth;
             if (exp == nullptr) {
                 return nullptr;
             }
@@ -271,7 +277,7 @@ struct Parser {
             }
         }
 
-        // Try a named constant (pi), matched without '('.
+        // Try a named constant (pi, e), matched without '('.
         for (const char* name : kConstNames) {
             const std::size_t len = std::strlen(name);
             if (std::strncmp(p, name, len) == 0 &&

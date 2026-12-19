@@ -27,7 +27,7 @@ constexpr int kColHeadY = 36;
 constexpr int kGridY = 52;
 constexpr int kRowH = 16;
 constexpr int kEntryY = 264;
-constexpr int kSoftkeyY = 300;
+constexpr int kSoftkeyY = ui::kSoftkeyY;
 
 constexpr int kNumColW = 36;  // Row-header gutter
 constexpr int kCellW = 94;    // 11 chars + padding
@@ -412,20 +412,11 @@ bool MatrixEditorScreen::on_key(const platform::KeyEvent& ev) {
             return true;
         // Global F-key scheme (D20).
         case Key::kF1:
-            push_mode_editor();
-            return true;
         case Key::kF2:
-            ui::screen_manager().push(&window_screen());
-            return true;
         case Key::kF3:
-            ui::screen_manager().push(&mode_screen());
-            return true;
         case Key::kF4:
-            goto_graph_trace();
-            return true;
         case Key::kF5:
-            ui::screen_manager().push(&graph_screen());
-            return true;
+            return handle_global_fkeys(ev);
         case Key::kEscape:
             ui::screen_manager().pop();
             return true;
@@ -474,7 +465,7 @@ void MatrixEditorScreen::render(gfx::Framebuffer& fb) {
             const int x = kNumColW + c * kCellW;
             const bool sel = col_off_ + c == cur_col_ && row_off_ + r == cur_row_;
             if (sel) {
-                fb.fill_rect(x, y - 1, kCellW, kRowH, platform::Color::from_rgb(0, 0, 60));
+                fb.fill_rect(x, y - 1, kCellW, kRowH, ui::kSelectBg);
             }
             font.draw_string(fb, x + 4, y, cells_[r][c], kWhite);
         }
@@ -494,8 +485,7 @@ void MatrixEditorScreen::render(gfx::Framebuffer& fb) {
         font.draw_string(fb, platform::kScreenW - font.text_width(msg_) - 4, ty, msg_, kRed);
     }
 
-    fb.fill_rect(0, kSoftkeyY, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
-    font.draw_string(fb, 2, kSoftkeyY + 4, "TAB:MAT ENTER:EDIT F7:DIM F8:CLR", kGrayLine);
+    ui::draw_hint_bar(fb, "TAB:MAT ENTER:EDIT F7:DIM F8:CLR");
 }
 
 MatrixEditorScreen& matrix_editor() {

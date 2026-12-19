@@ -75,7 +75,14 @@ Complex c_ln(const Complex& z) {
 
 Complex c_pow(const Complex& base, const Complex& exp) {
     if (base.re == 0.0 && base.im == 0.0) {
-        return {0.0, 0.0};
+        // Align 0^0 -> 1 and 0^-k -> +Inf with pow(), tinyexpr, and CAS.
+        if (exp.im == 0.0) {
+            return {std::pow(0.0, exp.re), 0.0};
+        }
+        if (exp.re > 0.0) {
+            return {0.0, 0.0};
+        }
+        return {NAN, NAN};
     }
     // Real base, real exponent: go straight to pow(). The exp(ln) form below
     // is correct but not exact — 10202^2 came back a hair off 104080804,

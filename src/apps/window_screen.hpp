@@ -32,7 +32,6 @@ private:
     static int fields(FieldRef* out);
     static int field_count();
     static double* field_ptr(int i);
-    static const char* field_name(int i);
     void begin_edit();
     void commit_edit();
 };

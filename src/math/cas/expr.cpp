@@ -14,6 +14,7 @@ std::size_t ExprPool::capacity() const {
 }
 
 void* ExprPool::alloc_raw(std::size_t bytes, std::size_t align) {
+    math::scratch::assert_compute_free_or(math::scratch::Owner::kCas);
     std::uint8_t* region = math::scratch::compute_region();
     void* cur = region + offset_;
     // The ceiling is the scratch end, not the arena end — held scratch arrays
@@ -38,6 +39,7 @@ Expr* ExprPool::alloc() {
 }
 
 void* ExprPool::alloc_scratch(std::size_t bytes, std::size_t align) {
+    math::scratch::assert_compute_free_or(math::scratch::Owner::kCas);
     // Grow down from the top. compute_region() is 16-byte aligned (see
     // scratch.cpp), so aligning the offset aligns the address.
     const std::size_t top = math::scratch::kComputeBytes - scratch_used_;

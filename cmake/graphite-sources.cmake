@@ -24,6 +24,7 @@ set(GRAPHITE_ROOT ${CMAKE_CURRENT_LIST_DIR}/..)
 # is exactly what the two targets do NOT share.
 set(GRAPHITE_PICO_SOURCES
     ${GRAPHITE_ROOT}/src/main.cpp
+    ${GRAPHITE_ROOT}/src/platform/boot_trace.cpp
     ${GRAPHITE_ROOT}/src/platform/display.cpp
     ${GRAPHITE_ROOT}/src/platform/fault.cpp
     ${GRAPHITE_ROOT}/src/platform/keyboard.cpp
@@ -52,6 +53,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/platform/key_names.cpp
     ${GRAPHITE_ROOT}/src/gfx/font.cpp
     ${GRAPHITE_ROOT}/src/gfx/framebuffer.cpp
+    ${GRAPHITE_ROOT}/src/gfx/png_writer.cpp
     ${GRAPHITE_ROOT}/src/ui/screen_manager.cpp
     ${GRAPHITE_ROOT}/src/ui/input_line.cpp
     ${GRAPHITE_ROOT}/src/ui/prompt_line.cpp
@@ -59,6 +61,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/ui/text_buffer.cpp
     ${GRAPHITE_ROOT}/src/ui/text_editor_widget.cpp
     ${GRAPHITE_ROOT}/src/ui/chrome.cpp
+    ${GRAPHITE_ROOT}/src/ui/screenshot.cpp
     ${GRAPHITE_ROOT}/src/math/engine.cpp
     ${GRAPHITE_ROOT}/src/math/functions.cpp
     ${GRAPHITE_ROOT}/src/math/format.cpp
@@ -68,6 +71,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/math/scratch.cpp
     ${GRAPHITE_ROOT}/src/math/array.cpp
     ${GRAPHITE_ROOT}/src/math/lists.cpp
+    ${GRAPHITE_ROOT}/src/math/list_io.cpp
     ${GRAPHITE_ROOT}/src/math/lists_persist.cpp
     ${GRAPHITE_ROOT}/src/math/named_lists.cpp
     ${GRAPHITE_ROOT}/src/math/named_lists_persist.cpp
@@ -78,6 +82,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/math/matrix.cpp
     ${GRAPHITE_ROOT}/src/math/matrices_persist.cpp
     ${GRAPHITE_ROOT}/src/math/numeric_solve.cpp
+    ${GRAPHITE_ROOT}/src/math/arg_split.cpp
     ${GRAPHITE_ROOT}/src/math/solve_expr.cpp
     ${GRAPHITE_ROOT}/src/math/complex.cpp
     ${GRAPHITE_ROOT}/src/math/unified_compile.cpp

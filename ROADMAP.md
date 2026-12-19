@@ -1,8 +1,9 @@
 # Roadmap and status
 
-Current release: **[v0.5.0](https://github.com/moodoki/graphite_picocalc_gc/releases/tag/v0.5.0)**
-— prebuilt UF2s for both boards. Both targets build clean; the host suite is
-22 files / 3,386 checks, green.
+Current release: **[v0.5.2](https://github.com/moodoki/graphite_picocalc_gc/releases/tag/v0.5.2)**
+— prebuilt UF2s for both boards, built in CI with the pinned ARM GNU Toolchain
+16.2.rel1. Both targets build clean; the host suite is 23 files / 5,864
+checks, green.
 
 ## Phases
 

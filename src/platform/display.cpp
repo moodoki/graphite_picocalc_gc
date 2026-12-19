@@ -4,6 +4,7 @@
 #include "hardware/gpio.h"
 #include "hardware/i2c.h"
 #include "hardware/spi.h"
+#include "pico/platform.h"
 
 extern "C" {
 #include "i2ckbd/i2ckbd.h"
@@ -127,7 +128,7 @@ void Display::set_backlight(uint8_t level) {
     i2c_write_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, msg, 2, false, 100000);
 }
 
-Display& display() {
+Display& __not_in_flash_func(display)() {
     static Display instance;
     return instance;
 }

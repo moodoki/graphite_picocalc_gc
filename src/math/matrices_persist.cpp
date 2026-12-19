@@ -104,6 +104,7 @@ bool load_matrix_file(platform::Storage& storage, Array& m, const char* path) {
     const int n = static_cast<int>(h.rows) * static_cast<int>(h.cols);
     const bool complex = h.dtype == static_cast<uint8_t>(Dtype::kComplex);
     if ((h.dtype != static_cast<uint8_t>(Dtype::kDouble) && !complex) ||
+        h.rows > matops::kMaxRowElems || h.cols > matops::kMaxRowElems ||
         n > (complex ? Array::kMaxComplexElements : Array::kMaxElements)) {
         return true;  // Unknown dtype / bad shape: treat as corrupt
     }
@@ -150,6 +151,9 @@ bool load_matrix_file(platform::Storage& storage, Array& m, const char* path) {
 }
 
 bool MatrixStore::save(platform::Storage& storage, int index) const {
+    // Session state is authoritative even if the write fails (SD down): gate
+    // out any pending cold-boot retry so it cannot clobber this edit.
+    loaded_[index] = true;
     char path[24];
     path_for(index, path, sizeof(path));
     return save_matrix_file(storage, matrices_[index], path);

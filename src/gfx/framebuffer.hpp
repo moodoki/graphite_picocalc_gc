@@ -82,6 +82,7 @@ public:
     // buf_/clip_ for the duration of a frame, and a binding that rebound
     // them mid-render would corrupt the frame. Safe from a key handler,
     // because render_frame drains its pushes before returning.
+    // ui::take_screenshot uses it the same way, from the main loop.
     void bind(uint16_t* buf, int y0, int y1) {
         buf_ = buf;
         clip_y0_ = y0;
@@ -101,9 +102,9 @@ private:
 // Core 1 entry point: services display push jobs forever.
 void display_service_main();
 
-// Launch the core-1 display service (strip mode only). Call once at boot
-// after platform::init(). No-op in full-framebuffer mode (Pico 2), where
-// the push stays synchronous on core 0. Idempotent.
+// Launch the core-1 display service. Call once at boot after platform::init().
+// Both Pico 1 (strip mode) and Pico 2 (async full-frame push, D10 leg A) push
+// via core 1. Idempotent.
 void start_display_service();
 
 // Framebuffer singleton used by the render loop.

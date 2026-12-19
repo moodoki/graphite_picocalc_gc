@@ -116,8 +116,7 @@ void LauncherScreen::render(gfx::Framebuffer& fb) {
         }
         const int y = kTopY + row * kRowH;
         if (i == selected_) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4,
-                         platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4, ui::kSelectBg);
         }
         char line[40];
         if (i < 9) {

@@ -59,6 +59,15 @@ The same five mean the same thing on every screen:
 
 Plus `HOME` to come back here, and `ESC` to go back or cancel an edit.
 
+## Save a screenshot
+
+`Alt+P` saves the screen you are looking at as a PNG, in
+`/picocalc/screenshots/` on the SD card. It works on every calculator screen,
+graphs included, and the status bar shows the file's name for a moment.
+
+It cannot capture graphics drawn by a
+[Python script](../guide/16-micropython.md#taking-over-the-screen).
+
 `F6` is `Shift+F1` and opens the CAS menu. The keyboard turns Shift chords into
 their own key codes, which is why bindings in this firmware use `Alt` and
 `Ctrl` rather than Shift.

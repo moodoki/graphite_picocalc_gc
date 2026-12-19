@@ -6,6 +6,7 @@
 // Cephes primitives (drivers/cephes/, compiled with gamma/erf/erfc
 // renamed to cephes_* — none of the symbols below collide with libm).
 extern "C" {
+double lgam(double x);
 double ndtr(double x);
 double ndtri(double p);
 double igam(double a, double x);
@@ -37,10 +38,10 @@ bool bad(calc_t v) {
 
 // TI integer-argument rule: k must be an integer within 1e-9.
 bool int_arg(calc_t v, calc_t* out) {
-    if (bad(v)) {
+    if (!std::isfinite(v)) {
         return false;
     }
-    const calc_t r = std::nearbyint(v);
+    const calc_t r = std::round(v);
     if (std::fabs(v - r) > 1e-9) {
         return false;
     }
@@ -137,8 +138,8 @@ calc_t t_pdf(calc_t x, calc_t df) {
         return nan_result();
     }
     const calc_t a = (df + 1) / 2;
-    const calc_t ln = std::lgamma(a) - std::lgamma(df / 2) - 0.5 * std::log(df * kPi) -
-                      a * std::log1p(x * x / df);
+    const calc_t ln =
+        lgam(a) - lgam(df / 2) - 0.5 * std::log(df * kPi) - a * std::log1p(x * x / df);
     return std::exp(ln);
 }
 
@@ -176,7 +177,7 @@ calc_t chisq_pdf(calc_t x, calc_t df) {
         return df < 2 ? inf_result() : (df == 2 ? 0.5 : 0);
     }
     const calc_t h = df / 2;
-    return std::exp((h - 1) * std::log(x) - x / 2 - h * kLn2 - std::lgamma(h));
+    return std::exp((h - 1) * std::log(x) - x / 2 - h * kLn2 - lgam(h));
 }
 
 calc_t chisq_cdf(calc_t lo, calc_t hi, calc_t df) {
@@ -212,7 +213,7 @@ calc_t f_pdf(calc_t x, calc_t df1, calc_t df2) {
         // Density limit at the origin.
         return df1 < 2 ? inf_result() : (df1 == 2 ? 1 : 0);
     }
-    const calc_t ln_beta = std::lgamma(a) + std::lgamma(b) - std::lgamma(a + b);
+    const calc_t ln_beta = lgam(a) + lgam(b) - lgam(a + b);
     const calc_t ln = a * std::log(df1 / df2) + (a - 1) * std::log(x) -
                       (a + b) * std::log1p(df1 * x / df2) - ln_beta;
     return std::exp(ln);
@@ -253,8 +254,8 @@ calc_t binomial_pmf(calc_t k, calc_t n, calc_t p) {
     if (p == 1) {
         return ki == ni ? 1 : 0;
     }
-    const calc_t ln = std::lgamma(ni + 1) - std::lgamma(ki + 1) - std::lgamma(ni - ki + 1) +
-                      ki * std::log(p) + (ni - ki) * std::log1p(-p);
+    const calc_t ln = lgam(ni + 1) - lgam(ki + 1) - lgam(ni - ki + 1) + ki * std::log(p) +
+                      (ni - ki) * std::log1p(-p);
     return std::exp(ln);
 }
 
@@ -293,7 +294,7 @@ calc_t poisson_pmf(calc_t k, calc_t lambda) {
     if (lambda == 0) {
         return ki == 0 ? 1 : 0;
     }
-    return std::exp(-lambda + ki * std::log(lambda) - std::lgamma(ki + 1));
+    return std::exp(-lambda + ki * std::log(lambda) - lgam(ki + 1));
 }
 
 calc_t poisson_cdf(calc_t k, calc_t lambda) {

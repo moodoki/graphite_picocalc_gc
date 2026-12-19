@@ -11,6 +11,7 @@
 #include "math/format.hpp"
 #include "math/infer.hpp"
 #include "math/lists.hpp"
+#include "math/named_lists.hpp"
 #include "apps/graph_screen.hpp"
 #include "apps/mode_screen.hpp"
 #include "apps/nav.hpp"
@@ -34,7 +35,6 @@ constexpr int kTopY = 24;
 constexpr int kRowH = 23;
 constexpr int kResTopY = 24;
 constexpr int kResRowH = 18;
-constexpr int kSoftkeyY = 300;
 
 using math::stats::Alt;
 using math::stats::Interval;
@@ -88,10 +88,10 @@ bool kind_has_source(int kind) {
 
 // Integer field: reject non-integers instead of silently rounding.
 bool int_of(math::calc_t v, int* out) {
-    if (std::isnan(v) || std::fabs(v) > 1e9) {
+    if (!std::isfinite(v) || std::fabs(v) > 1e9) {
         return false;
     }
-    const math::calc_t r = std::nearbyint(v);
+    const math::calc_t r = std::round(v);
     if (std::fabs(v - r) > 1e-9) {
         return false;
     }
@@ -237,10 +237,10 @@ void InferScreen::adjust(const Row& row, int dir) {
             source_ = 1 - source_;
             break;
         case kRowListA:
-            list_a_ = (list_a_ + dir + math::ListStore::kCount) % math::ListStore::kCount;
+            list_a_ = cycle_list_ref(list_a_, dir);
             break;
         case kRowListB:
-            list_b_ = (list_b_ + dir + math::ListStore::kCount) % math::ListStore::kCount;
+            list_b_ = cycle_list_ref(list_b_, dir);
             break;
         case kRowAlt:
             alt_ = (alt_ + dir + 3) % 3;
@@ -326,7 +326,7 @@ void InferScreen::calculate() {
         case kTTest1:
             stat_name = "t";
             if (data) {
-                t = math::stats::t_test_1samp(ls.list(list_a_), vals_[kSMu0], alt);
+                t = math::stats::t_test_1samp(math::list_by_ref(list_a_), vals_[kSMu0], alt);
             } else {
                 if (!int_of(vals_[kSN], &n1)) {
                     msg_ = "n must be an integer";
@@ -339,8 +339,8 @@ void InferScreen::calculate() {
         case kTTest2:
             stat_name = "t";
             if (data) {
-                t = math::stats::t_test_2samp(ls.list(list_a_), ls.list(list_b_), pooled_ != 0,
-                                              alt);
+                t = math::stats::t_test_2samp(math::list_by_ref(list_a_),
+                                              math::list_by_ref(list_b_), pooled_ != 0, alt);
             } else {
                 if (!int_of(vals_[kSN], &n1) || !int_of(vals_[kSN2], &n2)) {
                     msg_ = "n must be an integer";
@@ -352,7 +352,8 @@ void InferScreen::calculate() {
             break;
         case kTPaired:
             stat_name = "t";
-            t = math::stats::t_test_paired(ls.list(list_a_), ls.list(list_b_), alt);
+            t = math::stats::t_test_paired(math::list_by_ref(list_a_), math::list_by_ref(list_b_),
+                                           alt);
             break;
         case kPropZ1:
             if (!int_of(vals_[kSX1], &x1) || !int_of(vals_[kSN1], &n1)) {
@@ -371,7 +372,7 @@ void InferScreen::calculate() {
             break;
         case kChiGof:
             stat_name = "chi2";
-            t = math::stats::chisq_gof(ls.list(list_a_), ls.list(list_b_));
+            t = math::stats::chisq_gof(math::list_by_ref(list_a_), math::list_by_ref(list_b_));
             break;
         case kChi2Way: {
             stat_name = "chi2";
@@ -393,7 +394,8 @@ void InferScreen::calculate() {
         }
         case kLinRegT:
             stat_name = "t";
-            t = math::stats::linreg_test(ls.list(list_a_), ls.list(list_b_), alt);
+            t = math::stats::linreg_test(math::list_by_ref(list_a_), math::list_by_ref(list_b_),
+                                         alt);
             break;
         case kZInt:
             is_interval = true;
@@ -406,7 +408,7 @@ void InferScreen::calculate() {
         case kTInt1:
             is_interval = true;
             if (data) {
-                ci = math::stats::ci_mean_t(ls.list(list_a_), vals_[kSConf]);
+                ci = math::stats::ci_mean_t(math::list_by_ref(list_a_), vals_[kSConf]);
             } else {
                 if (!int_of(vals_[kSN], &n1)) {
                     msg_ = "n must be an integer";
@@ -418,7 +420,8 @@ void InferScreen::calculate() {
         case kTInt2:
             is_interval = true;
             if (data) {
-                ci = math::stats::ci_diff_means(ls.list(list_a_), ls.list(list_b_), vals_[kSConf],
+                ci = math::stats::ci_diff_means(math::list_by_ref(list_a_),
+                                                math::list_by_ref(list_b_), vals_[kSConf],
                                                 pooled_ != 0);
             } else {
                 if (!int_of(vals_[kSN], &n1) || !int_of(vals_[kSN2], &n2)) {
@@ -573,20 +576,11 @@ bool InferScreen::on_key(const platform::KeyEvent& ev) {
             return true;
         // Global F-key scheme (D20).
         case Key::kF1:
-            push_mode_editor();
-            return true;
         case Key::kF2:
-            ui::screen_manager().push(&window_screen());
-            return true;
         case Key::kF3:
-            ui::screen_manager().push(&mode_screen());
-            return true;
         case Key::kF4:
-            goto_graph_trace();
-            return true;
         case Key::kF5:
-            ui::screen_manager().push(&graph_screen());
-            return true;
+            return handle_global_fkeys(ev);
         case Key::kEscape:
             ui::screen_manager().pop();
             return true;
@@ -606,8 +600,7 @@ void InferScreen::render(gfx::Framebuffer& fb) {
         for (int i = 0; i < line_count_; ++i) {
             font.draw_string(fb, 8, kResTopY + i * kResRowH, lines_[i], i == 0 ? kGreen : kWhite);
         }
-        fb.fill_rect(0, kSoftkeyY, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
-        font.draw_string(fb, 2, kSoftkeyY + 4, "ESC:BACK", kGrayLine);
+        ui::draw_hint_bar(fb, "ESC:BACK");
         return;
     }
 
@@ -617,8 +610,7 @@ void InferScreen::render(gfx::Framebuffer& fb) {
         const int y = kTopY + i * kRowH;
         const bool sel = i == row_;
         if (sel) {
-            fb.fill_rect(0, y - 2, platform::kScreenW, kRowH - 2,
-                         platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 2, platform::kScreenW, kRowH - 2, ui::kSelectBg);
         }
         const Row& r = rows[i];
         char value[28] = {};
@@ -632,10 +624,10 @@ void InferScreen::render(gfx::Framebuffer& fb) {
                 std::snprintf(value, sizeof(value), "%s", source_ == 0 ? "Data" : "Stats");
                 break;
             case kRowListA:
-                std::snprintf(value, sizeof(value), "l%d", list_a_ + 1);
+                math::list_ref_name(list_a_, value, sizeof(value));
                 break;
             case kRowListB:
-                std::snprintf(value, sizeof(value), "l%d", list_b_ + 1);
+                math::list_ref_name(list_b_, value, sizeof(value));
                 break;
             case kRowAlt:
                 std::snprintf(value, sizeof(value), "%s", kAltNames[alt_]);
@@ -668,8 +660,7 @@ void InferScreen::render(gfx::Framebuffer& fb) {
         font.draw_string(fb, 10, my, msg_, kRed);
     }
 
-    fb.fill_rect(0, kSoftkeyY, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
-    font.draw_string(fb, 2, kSoftkeyY + 4, "L/R:CHANGE ENTER:EDIT/CALC ESC:BACK", kGrayLine);
+    ui::draw_hint_bar(fb, "L/R:CHANGE ENTER:EDIT/CALC ESC:BACK");
 }
 
 InferScreen& infer_screen() {

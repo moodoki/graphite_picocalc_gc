@@ -84,6 +84,14 @@ target_include_directories(graphite-shot PRIVATE
 
 target_compile_definitions(graphite-shot PRIVATE PICOCALC_HOST=1)
 
+# Render in the Pico 1's strips instead of one full frame. A build option
+# because kUseFullFramebuffer is a compile-time constant on the boards too.
+# The images must be identical either way; gen-doc-images.py --strips checks.
+option(GRAPHITE_HOST_STRIPS "Render in Pico 1 style strips" OFF)
+if(GRAPHITE_HOST_STRIPS)
+    target_compile_definitions(graphite-shot PRIVATE PICOCALC_HOST_STRIPS=1)
+endif()
+
 # The font is compiled in, so a host build with a different one silently
 # produces screenshots that do not match the device. Same cache variable,
 # same default, same fatal error on a bad value as the root project.

@@ -767,6 +767,13 @@ void test_named_lists() {
     res = eval_list("{9}->qty");
     check(res.kind == Kind::kList && nl.find("qty") >= 0, "name reusable");
 
+    // Reserved names stay in sync with unified_vm builtins & CAS ops (Issue #90).
+    check(!math::NamedLists::valid_name("sqrt"), "sqrt is reserved");
+    check(!math::NamedLists::valid_name("exp"), "exp is reserved");
+    check(!math::NamedLists::valid_name("diff"), "diff is reserved");
+    check(!math::NamedLists::valid_name("integ"), "integ is reserved");
+    check(!math::NamedLists::valid_name("factor"), "factor is reserved");
+
     // Cleanup.
     nl.remove(nl.find("qty"));
     nl.remove(nl.find("costs"));

@@ -319,8 +319,11 @@ void TextEditorWidget::render(gfx::Framebuffer& fb) {
 
     char title[40];
     const char* name = path_[0] != 0 ? std::strrchr(path_, '/') : nullptr;
+    // The modified marker goes BEFORE the name. After it, a name long enough
+    // to be shortened took the marker with it, and a modified file looked
+    // saved (#74).
     std::snprintf(title, sizeof(title), "%s %s%s", cfg_.title != nullptr ? cfg_.title : "EDIT",
-                  name != nullptr ? name + 1 : "(unsaved)", buf_.dirty() ? "*" : "");
+                  buf_.dirty() ? "*" : "", name != nullptr ? name + 1 : "(unsaved)");
     draw_status_bar(fb, title);
 
     const int rows = visible_rows();
@@ -365,8 +368,7 @@ void TextEditorWidget::render(gfx::Framebuffer& fb) {
 
     // The modal prompt replaces the softkey bar outright.
     if (prompt_.active()) {
-        fb.fill_rect(0, bar_y, platform::kScreenW, kSoftkeyBarH,
-                     platform::Color::from_rgb(30, 30, 30));
+        fb.fill_rect(0, bar_y, platform::kScreenW, kSoftkeyBarH, ui::kBarBg);
         prompt_.render(fb, 2, bar_y + 2, platform::kScreenW - 4, font);
         return;
     }
@@ -382,7 +384,7 @@ void TextEditorWidget::render(gfx::Framebuffer& fb) {
         // Aligned to the text row grid so it covers the last line
         // cleanly rather than straddling two.
         const int band_y = kTextTop + (rows - 1) * fh;
-        fb.fill_rect(0, band_y, platform::kScreenW, fh, platform::Color::from_rgb(30, 30, 30));
+        fb.fill_rect(0, band_y, platform::kScreenW, fh, ui::kBarBg);
         font.draw_string(fb, 2, band_y, status_, exit_armed_ ? kRed : kGreen);
     }
 

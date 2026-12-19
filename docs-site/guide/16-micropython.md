@@ -256,6 +256,12 @@ Drawing **takes the panel until the script ends**. While your script owns the
 screen, the calculator's own display is not being updated — this is why a
 drawing script should be a script you can exit.
 
+**Your script's graphics cannot be saved with `Alt+P`.** A
+[screenshot](../getting-started/first-steps.md#save-a-screenshot) works by
+drawing the screen a second time into a file, and only the calculator's own
+screens can be drawn again; what a script draws goes straight to the display.
+While the script runs, `Alt+P` reaches it as an ordinary key.
+
 By default **`ESC` stops the script**. An app that wants `ESC` for "back one
 level" asks for it:
 

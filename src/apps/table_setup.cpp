@@ -128,7 +128,7 @@ void TableSetupScreen::render(gfx::Framebuffer& fb) {
     for (int i = 0; i < kNumRows; ++i) {
         const int y = kTopY + i * kRowH;
         if (i == selected_) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH, platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH, ui::kSelectBg);
         }
         font.draw_string(fb, 12, y, names[i], kGreen);
 
@@ -148,7 +148,7 @@ void TableSetupScreen::render(gfx::Framebuffer& fb) {
                      kGrayLine);
 
     const int sk = platform::kScreenH - 20;
-    fb.fill_rect(0, sk, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
+    fb.fill_rect(0, sk, platform::kScreenW, 20, ui::kBarBg);
     font.draw_string(fb, 2, sk + 4, "ENTER:EDIT DEL:CLR ESC:BACK", kGrayLine);
 }
 

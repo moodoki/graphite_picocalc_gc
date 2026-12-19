@@ -23,7 +23,6 @@ namespace {
 
 constexpr int kTopY = 44;
 constexpr int kRowH = 28;
-constexpr int kSoftkeyY = 300;
 
 const char* const kTypeNames[graph::kStatPlotTypeCount] = {"Scatter", "XY-Line", "Histogram", "Box",
                                                            "NormProb"};
@@ -70,36 +69,6 @@ void PlotScreen::on_activate() {
     editing_ = false;
     invalidate_all();
 }
-
-namespace {
-
-// Stat-plot list refs persist in GraphState as uint8_t: 0-5 = l1-l6,
-// 6+k = named registry slot k (4D.13). Cycle position-wise across
-// l1-l6 then the *currently used* named slots.
-uint8_t cycle_list_ref(uint8_t ref, int dir) {
-    auto& nl = math::named_lists();
-    const int fixed = math::ListStore::kCount;
-    const int total = fixed + nl.count();
-    int pos = ref;
-    if (ref >= math::kNamedRefBase) {
-        pos = fixed;  // Default to the first named position
-        for (int n = 0; n < nl.count(); ++n) {
-            if (nl.nth(n) == ref - math::kNamedRefBase) {
-                pos = fixed + n;
-                break;
-            }
-        }
-    } else if (pos >= fixed) {
-        pos = 0;
-    }
-    pos = (pos + dir + total) % total;
-    if (pos < fixed) {
-        return static_cast<uint8_t>(pos);
-    }
-    return static_cast<uint8_t>(math::kNamedRefBase + nl.nth(pos - fixed));
-}
-
-}  // namespace
 
 void PlotScreen::adjust(int row, int dir) {
     auto& p = cfg(slot_);
@@ -203,17 +172,10 @@ bool PlotScreen::on_key(const platform::KeyEvent& ev) {
             return true;
         // Global F-key scheme (D20).
         case Key::kF1:
-            push_mode_editor();
-            return true;
         case Key::kF2:
-            ui::screen_manager().push(&window_screen());
-            return true;
         case Key::kF3:
-            ui::screen_manager().push(&mode_screen());
-            return true;
         case Key::kF4:
-            goto_graph_trace();
-            return true;
+            return handle_global_fkeys(ev);
         case Key::kF5:
             graph_screen().invalidate();
             ui::screen_manager().switch_to(&graph_screen());
@@ -238,8 +200,7 @@ void PlotScreen::render(gfx::Framebuffer& fb) {
     for (int i = 0; i < rows; ++i) {
         const int y = kTopY + i * kRowH;
         if (i == row_) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4,
-                         platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4, ui::kSelectBg);
         }
         const char* label = "";
         char value[24] = {};
@@ -286,8 +247,7 @@ void PlotScreen::render(gfx::Framebuffer& fb) {
     font.draw_string(fb, 12, hy, "Graph: plots draw with funcs;", kGridLine);
     font.draw_string(fb, 12, hy + 18, "Z on graph = ZoomStat", kGridLine);
 
-    fb.fill_rect(0, kSoftkeyY, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
-    font.draw_string(fb, 2, kSoftkeyY + 4, "L/R:CHANGE ENTER:EDIT F5:GRPH ESC:BACK", kGrayLine);
+    ui::draw_hint_bar(fb, "L/R:CHANGE ENTER:EDIT F5:GRPH ESC:BACK");
 }
 
 PlotScreen& plot_screen() {

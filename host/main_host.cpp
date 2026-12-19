@@ -14,9 +14,11 @@
 // Usage: graphite-shot --shot <file.ppm>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
+#include "config.hpp"
 #include "platform/app_registry.hpp"
 #include "platform/keyboard.hpp"
 #include "platform/platform.hpp"
@@ -25,6 +27,7 @@
 #include "gfx/framebuffer.hpp"
 #include "ui/chrome.hpp"
 #include "ui/screen_manager.hpp"
+#include "ui/screenshot.hpp"
 #include "math/lists.hpp"
 #include "math/matrix.hpp"
 #include "math/named_lists.hpp"
@@ -43,6 +46,9 @@ namespace host {
 // Defined in platform_host.cpp -- see the comment there for why main has to
 // be the one to capture this.
 void set_stack_top(char* addr);
+
+// Also platform_host.cpp: what the status bar's battery reads.
+void set_battery_percent(int percent);
 
 namespace {
 bool g_exit_requested = false;
@@ -104,7 +110,7 @@ void launch_sd_app(const platform::AppEntry& self) {
 void usage(const char* argv0) {
     std::fprintf(stderr,
                  "usage: %s [--eval <e>] [--key <k>] [--keyscript <f>] [--run <s.py>]\n"
-                 "          [--unhealthy sd,psram] --shot <out.ppm>\n"
+                 "          [--unhealthy sd,psram] [--battery <0-100>] --shot <out.ppm>\n"
                  "\n"
                  "  --eval   submit a line to the home screen before rendering,\n"
                  "           exactly as PICOCALC_SERIAL_INJECT does on the board.\n"
@@ -112,11 +118,13 @@ void usage(const char* argv0) {
                  "  --run    run a Python file through the same exec_file() the\n"
                  "           program screen uses for an SD app.\n"
                  "  --key    queue one key (a name like up/enter/esc/f1, or a\n"
-                 "           single character). Repeatable; order is preserved.\n"
+                 "           single character), optionally held with alt+ (alt+p\n"
+                 "           saves a screenshot). Repeatable; order is preserved.\n"
                  "  --keyscript  replay a file of key names (D97). Same names,\n"
                  "           whitespace-separated, # comments to end of line.\n"
                  "  --unhealthy  mark subsystems down for D26's red status-bar\n"
                  "           indicators: sd, psram, or both (comma-separated).\n"
+                 "  --battery  charge to show in the status bar. Default: none (--).\n"
                  "\n"
                  "Storage root: $PICOCALC_HOME, else $HOME/.picocalc\n",
                  argv0);
@@ -172,6 +180,15 @@ int main(int argc, char** argv) {
                 }
                 tok = comma != nullptr ? comma + 1 : nullptr;
             }
+        } else if (std::strcmp(argv[i], "--battery") == 0 && i + 1 < argc) {
+            const char* spec = argv[++i];
+            char* end = nullptr;
+            const long percent = std::strtol(spec, &end, 10);
+            if (end == spec || *end != 0 || percent < 0 || percent > 100) {
+                std::fprintf(stderr, "--battery: expected 0-100, got \"%s\"\n", spec);
+                return 2;
+            }
+            host::set_battery_percent(static_cast<int>(percent));
         } else if (std::strcmp(argv[i], "--key") == 0 && i + 1 < argc) {
             if (!host::queue_key(argv[++i])) {
                 std::fprintf(stderr, "unknown key name: %s\n", argv[i]);
@@ -268,7 +285,10 @@ int main(int argc, char** argv) {
         if (ev.key == platform::Key::kNone || !ev.pressed) {
             continue;
         }
-        if (ev.key == platform::Key::kHome && mgr.current() != &apps::home_screen()) {
+        if (ui::is_screenshot_key(ev)) {
+            mgr.render_frame();
+            ui::take_screenshot(mgr);
+        } else if (ev.key == platform::Key::kHome && mgr.current() != &apps::home_screen()) {
             mgr.pop_to_root();
         } else {
             mgr.handle_key(ev);
@@ -286,7 +306,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "graphite-shot: could not write %s\n", shot_path);
         return 1;
     }
-    std::printf("graphite-shot: wrote %s (storage=%d psram=%d sd-apps=%d)\n", shot_path,
-                status.storage ? 1 : 0, status.psram ? 1 : 0, sd_apps);
+    std::printf("graphite-shot: wrote %s (storage=%d psram=%d sd-apps=%d render=%s)\n", shot_path,
+                status.storage ? 1 : 0, status.psram ? 1 : 0, sd_apps,
+                config::kUseFullFramebuffer ? "full" : "strips");
     return 0;
 }

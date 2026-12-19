@@ -4,8 +4,9 @@
 #include <cstring>
 
 #if !PICOCALC_HOST
+#include "hardware/sync.h"
 #include "pico/multicore.h"
-#include "pico/stdlib.h"
+#include "pico/platform.h"
 #endif
 
 namespace gfx {
@@ -43,6 +44,9 @@ bool service_running = false;
 
 #if !PICOCALC_HOST
 void submit(PushJob* job) {
+    // Ensure pixel buffer and job descriptor writes are visible to core 1
+    // before the FIFO doorbell wakes it.
+    __dmb();
     multicore_fifo_push_blocking(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(job)));
     ++outstanding;
 }
@@ -79,13 +83,15 @@ void drain_acks() {
 // not the FIFO handshake, was the 2026-07-10 "stall on frame 1"; see the
 // D10 decision addendum + the 2026-07-25 worklog.
 #if !PICOCALC_HOST
-void display_service_main() {
+void __not_in_flash_func(display_service_main)() {
     while (true) {
         // The inter-core FIFO is a 32-bit mailbox; passing the job
         // pointer through it is the design (see D10 addendum).
         const auto raw = static_cast<uintptr_t>(multicore_fifo_pop_blocking());
+        __dmb();
         auto* job = reinterpret_cast<PushJob*>(raw);  // NOLINT(performance-no-int-to-ptr)
         platform::display().push_rect_dma(job->x, job->y, job->w, job->h, job->px);
+        __dmb();
         multicore_fifo_push_blocking(1);  // ack
     }
 }

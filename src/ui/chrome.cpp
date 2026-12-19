@@ -11,7 +11,6 @@
 namespace ui {
 
 namespace {
-const platform::Color kBarBg = platform::Color::from_rgb(30, 30, 30);
 const platform::Color kBattOk = platform::colors::kGreen;
 const platform::Color kBattLow = platform::Color::from_rgb(255, 180, 0);
 const platform::Color kBattCrit = platform::colors::kRed;
@@ -76,7 +75,20 @@ int draw_battery(gfx::Framebuffer& fb, const gfx::Font& font) {
 bool g_sd_ok = true;
 bool g_psram_ok = true;
 
+char g_notice[24] = {0};
+bool g_notice_ok = true;
+
 }  // namespace
+
+void set_notice(const char* text, bool ok) {
+    std::snprintf(g_notice, sizeof(g_notice), "%s", text != nullptr ? text : "");
+    g_notice_ok = ok;
+}
+
+const char* current_notice(bool& ok) {
+    ok = g_notice_ok;
+    return g_notice[0] != 0 ? g_notice : nullptr;
+}
 
 void set_health_flags(bool sd_ok, bool psram_ok) {
     g_sd_ok = sd_ok;
@@ -125,8 +137,10 @@ void draw_status_bar(gfx::Framebuffer& fb, const char* title) {
     // so a full-width title does not touch it.
     char shown[40];
     const int title_budget = rx - 6 - health_w - 4;
-    gfx::fit_text(font, title, title_budget, shown, sizeof(shown));
-    font.draw_string(fb, 4, 2, shown, kGrayLine);
+    const bool notice = g_notice[0] != 0;
+    gfx::fit_text(font, notice ? g_notice : title, title_budget, shown, sizeof(shown));
+    const platform::Color notice_col = g_notice_ok ? kGreen : kRed;
+    font.draw_string(fb, 4, 2, shown, notice ? notice_col : kGrayLine);
 
     if (health[0] != 0) {
         font.draw_string(fb, 4 + font.text_width(shown) + 10, 2, health, kRed);
@@ -162,6 +176,12 @@ void draw_softkeys(gfx::Framebuffer& fb, const char* const labels[6]) {
         }
         font.draw_string(fb, i * cell + 2, y + 4, cell_text, kGrayLine);
     }
+}
+
+void draw_hint_bar(gfx::Framebuffer& fb, const char* hint) {
+    const auto& font = gfx::main_font();
+    fb.fill_rect(0, kSoftkeyY, platform::kScreenW, kSoftkeyBarH, kBarBg);
+    font.draw_string(fb, 2, kSoftkeyY + 4, hint, platform::colors::kGrayLine);
 }
 
 }  // namespace ui

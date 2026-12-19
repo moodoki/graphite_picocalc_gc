@@ -139,11 +139,13 @@ calc_t pivot_eps_t(const Array& a) {
 
 template <typename Ops>
 void read_row_t(const Array& a, int r, RowBuf& buf) {
+    const scratch::ComputeLease lease(scratch::Owner::kMatops);
     Ops::read(a, r * a.dim(1), a.dim(1), buf);
 }
 
 template <typename Ops>
 void write_row_t(Array& a, int r, const RowBuf& buf) {
+    const scratch::ComputeLease lease(scratch::Owner::kMatops);
     Ops::write(a, r * a.dim(1), a.dim(1), buf);
 }
 
@@ -899,8 +901,16 @@ bool eigen_core(const Array& a, Complex* eig, int* out_count, const char** err) 
         *err = "Eigen limit is 10x10";
         return false;
     }
-    // n <= 10: the whole problem fits an SRAM scratch matrix.
-    calc_t h[kMaxEigen][kMaxEigen];
+    // n <= 10: h (800 B), cs_arr (80 B), and sn_arr (80 B) live in g_rowb.d
+    // (2,048 B, unused throughout eigen_core) instead of core 0's 4 KB stack.
+    // g_rowa.d is only used for loading rows from `a` before QR begins.
+    const scratch::ComputeLease lease(scratch::Owner::kMatops);
+    constexpr std::size_t kHElems = static_cast<std::size_t>(kMaxEigen) * kMaxEigen;
+    static_assert((kHElems + 2 * kMaxEigen) * sizeof(calc_t) <= sizeof(RowBuf),
+                  "eigen_core scratch exceeds RowBuf");
+    auto& h = *reinterpret_cast<calc_t(*)[kMaxEigen][kMaxEigen]>(g_rowb.d);
+    calc_t* const cs_arr = g_rowb.d + kHElems;
+    calc_t* const sn_arr = cs_arr + kMaxEigen;
     for (int r = 0; r < n; ++r) {
         a.read_range(r * n, n, g_rowa.d);
         for (int c = 0; c < n; ++c) {
@@ -1002,9 +1012,7 @@ bool eigen_core(const Array& a, Complex* eig, int* out_count, const char** err) 
             h[i][i] -= shift;
         }
         // One explicit QR sweep on the Hessenberg block via Givens:
-        // Q^T H, then (Q^T H) Q, using stored rotations.
-        calc_t cs_arr[kMaxEigen];
-        calc_t sn_arr[kMaxEigen];
+        // Q^T H, then (Q^T H) Q, using stored rotations (in g_rowb.d).
         for (int i = 0; i < m; ++i) {
             const calc_t x = h[i][i];
             const calc_t y = h[i + 1][i];

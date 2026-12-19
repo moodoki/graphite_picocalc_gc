@@ -45,7 +45,7 @@ echo "== Compiling + linking test_layout =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra \
     -Isrc \
     tests/host/test_layout.cpp src/render/layout_builder.cpp \
-    src/render/pool.cpp \
+    src/render/pool.cpp src/math/scratch.cpp \
     -o "$OUT/test_layout"
 
 echo "== Compiling + linking test_graph =="
@@ -108,7 +108,7 @@ echo "== Compiling + linking test_solve =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra -DTE_POW_FROM_RIGHT \
     -Isrc -Idrivers/tinyexpr \
     tests/host/test_solve.cpp \
-    src/math/numeric_solve.cpp src/math/solve_expr.cpp \
+    src/math/arg_split.cpp src/math/numeric_solve.cpp src/math/solve_expr.cpp \
     src/math/engine.cpp src/math/functions.cpp src/math/format.cpp \
     src/math/complex.cpp \
     src/math/catalog.cpp src/math/dist.cpp \
@@ -121,7 +121,7 @@ echo "== Compiling + linking test_analysis =="
     tests/host/test_analysis.cpp \
     src/graph/analysis.cpp src/graph/analysis_cursor.cpp \
     src/graph/graph_mode.cpp \
-    src/math/numeric_solve.cpp \
+    src/math/arg_split.cpp src/math/numeric_solve.cpp \
     src/math/engine.cpp src/math/functions.cpp src/math/format.cpp \
     src/math/complex.cpp \
     src/math/catalog.cpp src/math/dist.cpp \
@@ -165,7 +165,7 @@ echo "== Compiling + linking test_units =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra -DTE_POW_FROM_RIGHT \
     -Isrc -Idrivers/tinyexpr \
     tests/host/test_units.cpp \
-    src/math/units.cpp \
+    src/math/arg_split.cpp src/math/units.cpp \
     src/math/engine.cpp src/math/functions.cpp src/math/format.cpp \
     src/math/complex.cpp \
     src/math/catalog.cpp src/math/dist.cpp \
@@ -180,7 +180,7 @@ echo "== Compiling + linking test_apps =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra \
     -Isrc \
     tests/host/test_apps.cpp \
-    src/platform/app_registry.cpp src/platform/sd_apps.cpp \
+    src/platform/app_registry.cpp src/platform/sd_apps.cpp src/platform/key_names.cpp \
     -o "$OUT/test_apps"
 
 # The file browser's listing logic (issues #44-#46), split out of
@@ -204,6 +204,12 @@ echo "== Compiling + linking test_text_buffer =="
 # Script output pane buffer (6B.12). Pure logic — no interpreter, and
 # the drop-oldest/index-overflow edges are exactly what a device check
 # cannot show.
+echo "== Compiling + linking test_png_writer =="
+"$CXX" -std=c++17 -O1 -Wall -Wextra \
+    -Isrc \
+    tests/host/test_png_writer.cpp src/gfx/png_writer.cpp \
+    -o "$OUT/test_png_writer"
+
 echo "== Compiling + linking test_output_log =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra \
     -Isrc \
@@ -226,7 +232,7 @@ echo "== Compiling + linking test_calc_api =="
     src/graph/analysis.cpp src/graph/graph_state.cpp src/graph/viewport.cpp \
     src/graph/graph_mode.cpp src/math/numeric_solve.cpp \
     src/math/unified_compile.cpp src/math/unified_vm.cpp src/math/unified_home.cpp \
-    src/math/solve_expr.cpp src/math/units.cpp \
+    src/math/arg_split.cpp src/math/solve_expr.cpp src/math/units.cpp \
     src/math/cas/expr.cpp src/math/cas/parser.cpp src/math/cas/serialize.cpp \
     src/math/cas/simplify.cpp src/math/cas/derivative.cpp src/math/cas/expand.cpp \
     src/math/cas/poly.cpp src/math/cas/solve.cpp src/math/cas/factor.cpp \
@@ -266,7 +272,7 @@ echo "== Compiling + linking test_cas =="
     src/math/cas/simplify.cpp src/math/cas/derivative.cpp src/math/cas/expand.cpp \
     src/math/cas/poly.cpp src/math/cas/solve.cpp src/math/cas/factor.cpp \
     src/math/cas/integrate.cpp src/math/cas/cas_eval.cpp src/math/cas/exact.cpp \
-    src/math/numeric_solve.cpp \
+    src/math/arg_split.cpp src/math/numeric_solve.cpp \
     src/math/engine.cpp src/math/functions.cpp src/math/format.cpp \
     src/math/frac.cpp src/math/catalog.cpp src/math/dist.cpp src/math/complex.cpp \
     src/math/scratch.cpp \
@@ -322,6 +328,9 @@ echo "== Running test_file_list =="
 
 echo "== Running test_text_buffer =="
 "$OUT/test_text_buffer"
+
+echo "== Running test_png_writer =="
+"$OUT/test_png_writer"
 
 echo "== Running test_output_log =="
 "$OUT/test_output_log"

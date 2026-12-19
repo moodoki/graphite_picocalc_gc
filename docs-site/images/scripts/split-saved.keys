@@ -1,0 +1,3 @@
+# Alt+P in the split screen. It has no status bar, so the notice goes in
+# the bottom bar instead.
+f5 alt+f5 alt+p

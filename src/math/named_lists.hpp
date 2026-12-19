@@ -55,7 +55,7 @@ private:
     char names_[kMax][kMaxName + 1] = {};
     Array lists_[kMax];
     bool used_[kMax] = {};
-    bool loaded_[kMax] = {};
+    mutable bool loaded_[kMax] = {};
     bool index_loaded_ = false;
 };
 

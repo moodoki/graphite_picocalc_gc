@@ -24,7 +24,13 @@ constexpr int kScreenHeight = 320;
 #if defined(PICOCALC_PICO2) || defined(PICOCALC_HOST)
 // Pico 2 has 520 KB SRAM and a hardware FPU.
 // Comfortable headroom — full SRAM framebuffer is fine.
+#if defined(PICOCALC_HOST_STRIPS)
+// Host only: draw the way the Pico 1 does, so a fault that appears only at a
+// strip boundary can be seen off the board (host/CMakeLists.txt).
+constexpr bool kUseFullFramebuffer = false;
+#else
 constexpr bool kUseFullFramebuffer = true;
+#endif
 // (CAS ExprPool overlays the shared math scratch kCompute region — see
 // src/math/cas/expr.cpp and math::scratch — so no dedicated pool constant.)
 constexpr size_t kPythonHeapSize = 96 * 1024;
@@ -73,16 +79,14 @@ constexpr bool kHasHardwareFpu = false;
 // 10,008 bytes, two thirds of the board's remaining headroom, for a
 // 3.4% frame time nobody can see is the wrong trade.
 //
-// If this is ever raised again it must be Pico-1-only: strip_buf is
-// allocated on both boards, but only the Pico 1 renders in strips — the
-// Pico 2 pushes a whole framebuffer and keeps it solely as the script
-// canvas's scratch, where a bigger strip costs 10 KB and buys nothing.
+// If this is ever raised again keep it scoped to Pico 1: only Pico 1 renders
+// in strips (strip_buf is Pico-1-only; Pico 2 renders into a full framebuffer
+// and pushes it via core-1 DMA).
 constexpr int kStripHeight = 8;
 constexpr size_t kStripBytes =
     static_cast<size_t>(kScreenWidth) * kStripHeight * 2;  // RGB565 = 2 bytes/px
 
 // ---- Limits ----
-constexpr int kMaxYFunctions = 7;  // Y1..Y7
 constexpr int kMaxScreenStack = 8;
 constexpr int kHistorySize = 50;  // expression history entries
 constexpr int kMaxExprLen = 256;  // characters per expression

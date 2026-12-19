@@ -1,4 +1,5 @@
 #include "platform/keyboard.hpp"
+#include "platform/key_names.hpp"
 
 #include "hardware/i2c.h"
 #include "pico/time.h"
@@ -45,44 +46,6 @@ constexpr uint64_t kReadDelayUs = 10000;
 // timeout must comfortably exceed those. It only blocks for the full
 // duration on failure (the STM32 keyboard is normally present).
 constexpr uint32_t kI2cTimeoutUs = 100000;
-
-Key key_from_char(char c) {
-    if (c >= '0' && c <= '9') {
-        return static_cast<Key>(static_cast<int>(Key::k0) + (c - '0'));
-    }
-    if (c >= 'a' && c <= 'z') {
-        return static_cast<Key>(static_cast<int>(Key::kA) + (c - 'a'));
-    }
-    if (c >= 'A' && c <= 'Z') {
-        return static_cast<Key>(static_cast<int>(Key::kA) + (c - 'A'));
-    }
-    switch (c) {
-        case '.':
-            return Key::kDot;
-        case '+':
-            return Key::kPlus;
-        case '-':
-            return Key::kMinus;
-        case '*':
-            return Key::kMultiply;
-        case '/':
-            return Key::kDivide;
-        case '^':
-            return Key::kPower;
-        case '(':
-            return Key::kLParen;
-        case ')':
-            return Key::kRParen;
-        case ',':
-            return Key::kComma;
-        case '=':
-            return Key::kEquals;
-        case ' ':
-            return Key::kSpace;
-        default:
-            return Key::kPrintable;
-    }
-}
 
 }  // namespace
 

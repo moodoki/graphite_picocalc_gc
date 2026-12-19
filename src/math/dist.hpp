@@ -4,7 +4,8 @@
 
 // Probability distributions (sub-phase 3C, spec §5; conventions D25).
 // Thin wrappers over the vendored cephes primitives (drivers/cephes/)
-// plus std::lgamma closed forms for the pdfs/pmfs.
+// plus Cephes lgam() closed forms for the pdfs/pmfs (avoids pulling
+// newlib's ~4.9 KB libm lgamma/log/sin/cos into .data SRAM).
 //
 // Conventions (D25):
 //  - Continuous CDFs are TI-style two-sided: cdf(lo, hi, ...) =

@@ -36,10 +36,24 @@ The same five keys mean the same thing on every screen:
 | `F5` GRPH | Graph, and graph ↔ table from there |
 | `HOME` | Back to the home screen |
 | `ESC` | Back, or cancel an edit |
+| `Alt+P` | Save a screenshot — see [Screenshots](#screenshots) |
 
 On the **home screen only**, `F6` opens the app launcher. Inside an app, `ESC`
 returns to the launcher rather than to the home screen — `HOME` still goes
 straight home from anywhere, as it always has.
+
+## Screenshots
+
+`Alt+P` saves the current screen, graphs included, as a PNG under
+`/picocalc/screenshots/` on the SD card. The status bar names the file for a
+couple of seconds, in red if it could not be saved. The message is not in the
+picture.
+
+**Graphics drawn by a Python script cannot be captured.** A script draws
+straight onto the display, so the calculator has no copy of its picture to
+save. `Alt+P` does nothing while a script's drawing is on screen, and while a
+script is running it goes to the script like any other key. A script's printed
+output can be captured as usual once it finishes.
 
 ## Typed commands
 

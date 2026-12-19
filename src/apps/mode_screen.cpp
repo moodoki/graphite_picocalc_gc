@@ -2,15 +2,7 @@
 
 #include <cstdio>
 
-#if !PICOCALC_HOST
-#include "pico/bootrom.h"
-#else
-namespace host {
-// Defined by main_host.cpp. There is no bootloader to reboot into, so the
-// menu row does the nearest honest thing and leaves the application.
-void request_exit();
-}  // namespace host
-#endif
+#include "platform/system.hpp"
 
 #include "gfx/font.hpp"
 #include "ui/chrome.hpp"
@@ -23,8 +15,8 @@ void request_exit();
 namespace apps {
 
 namespace {
-constexpr int kTopY = 40;
-constexpr int kRowH = 36;
+constexpr int kTopY = 30;
+constexpr int kRowH = 34;
 
 // Row indices
 constexpr int kRowAngle = 0;
@@ -113,13 +105,9 @@ bool ModeScreen::on_key(const platform::KeyEvent& ev) {
             return true;
         case Key::kEnter:
             if (selected_ == kRowReboot) {
-                // Reboot into the RP2 USB bootloader (BOOTSEL) so a new
-                // UF2 can be dropped without touching the board button.
-#if !PICOCALC_HOST
-                reset_usb_boot(0, 0);
-#else
-                host::request_exit();
-#endif
+                // Reboot into the RP2 USB bootloader (BOOTSEL) on hardware,
+                // or exit cleanly on the host build.
+                platform::reboot_bootloader();
             } else {
                 adjust(+1);
             }
@@ -187,7 +175,7 @@ void ModeScreen::render(gfx::Framebuffer& fb) {
     for (int i = 0; i < kNumRows; ++i) {
         const int y = kTopY + i * kRowH;
         if (i == selected_) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH, platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH, ui::kSelectBg);
         }
         font.draw_string(fb, 12, y, rows[i][0], kWhite);
         font.draw_string(fb, platform::kScreenW - 12 - font.text_width(values[i]), y, values[i],

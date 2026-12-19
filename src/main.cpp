@@ -17,7 +17,9 @@
 
 #include "config.hpp"
 #include "platform/app_registry.hpp"
+#include "platform/boot_trace.hpp"
 #include "platform/fault.hpp"
+#include "platform/io_scratch.hpp"
 #include "platform/platform.hpp"
 #include "platform/power.hpp"
 #include "platform/sd_apps.hpp"
@@ -27,6 +29,7 @@
 #include "ui/chrome.hpp"
 #include "ui/input_line.hpp"  // kCapacity bounds the serial-injection buffer
 #include "ui/screen_manager.hpp"
+#include "ui/screenshot.hpp"
 #include "math/array.hpp"
 #include "math/functions.hpp"
 #include "math/lists.hpp"
@@ -99,9 +102,12 @@ void run_psram_bulk_test() {
         return;  // Leave kNotRun; a late-init retry may succeed.
     }
 
-    static uint8_t src[1024];
-    static uint8_t dst[1024];
+    static_assert(2 * 1024 <= platform::kIoScratchBytes,
+                  "psram bulk test exceeds platform::io_scratch()");
+    uint8_t* src = platform::io_scratch();
+    uint8_t* dst = platform::io_scratch() + 1024;
 
+    const bool boot_wd_armed = (watchdog_hw->ctrl & WATCHDOG_CTRL_ENABLE_BITS) != 0;
     watchdog_hw->scratch[0] = kBulkTestMarker;
     watchdog_enable(2'000, true);
 
@@ -163,11 +169,57 @@ void run_psram_bulk_test() {
         g_bulk_read_us = static_cast<uint32_t>(time_us_64() - t0);
     }
 
-    hw_clear_bits(&watchdog_hw->ctrl, WATCHDOG_CTRL_ENABLE_BITS);
+    if (boot_wd_armed) {
+        watchdog_enable(5'000, true);
+    } else {
+        hw_clear_bits(&watchdog_hw->ctrl, WATCHDOG_CTRL_ENABLE_BITS);
+    }
     watchdog_hw->scratch[0] = 0;
     g_psram_bulk = ok ? BulkTest::kOk : BulkTest::kFailed;
     printf("psram-bulk: %s (1KB write %lu us, read %lu us)\n", ok ? "OK" : "FAIL",
            static_cast<unsigned long>(g_bulk_write_us), static_cast<unsigned long>(g_bulk_read_us));
+}
+
+// Paints the previous boot's wedge verdict on the panel and holds it long
+// enough to read (2026-08-30). Serial is the better channel and is used too --
+// but the stage most worth reporting is kStdio, and on that boot there is no
+// serial at all. The panel is the only thing left.
+//
+// Boot-only and rare: it costs nothing on a healthy boot, and a few seconds on
+// one that follows a wedge.
+// Carried through render_frame's ctx rather than held in statics: this is a
+// boot-only, once-per-wedge banner, and two static buffers would cost 96 bytes
+// of SRAM permanently to serve it. render_frame pushes before it returns, so a
+// stack buffer outlives the use.
+struct WedgeBanner {
+    char line[32];
+    char sub[32];
+};
+
+void show_wedge_banner(platform::BootStage stage, uint32_t streak) {
+    WedgeBanner banner = {};
+    std::snprintf(banner.line, sizeof(banner.line), "BOOT WEDGED AT: %s",
+                  platform::boot_stage_name(stage));
+    std::snprintf(banner.sub, sizeof(banner.sub), "consecutive: %lu",
+                  static_cast<unsigned long>(streak));
+
+    gfx::framebuffer().render_frame(
+        [](gfx::Framebuffer& fb, void* ctx) {
+            const auto* b = static_cast<const WedgeBanner*>(ctx);
+            const auto& font = gfx::main_font();
+            fb.clear(platform::colors::kBlack);
+            font.draw_string(fb, 8, 60, b->line, platform::colors::kRed);
+            font.draw_string(fb, 8, 84, b->sub, platform::colors::kWhite);
+            font.draw_string(fb, 8, 124, "Previous boot did not finish.",
+                             platform::colors::kGrayLine);
+            font.draw_string(fb, 8, 148, "Report this stage name.", platform::colors::kGrayLine);
+        },
+        &banner);
+
+    const uint32_t until = platform::uptime_ms() + 5'000;
+    while (platform::uptime_ms() < until) {
+        tight_loop_contents();
+    }
 }
 
 void run_self_tests() {
@@ -383,22 +435,38 @@ void launch_sd_app(const platform::AppEntry& self) {
 }  // namespace
 
 int main() {
-    stdio_init_all();
-
+    // Ahead of stdio_init_all(), not after it (corrected 2026-08-30, on the
+    // second occurrence). A wedge inside USB bring-up has no serial to report
+    // itself, and with the watchdog armed after it there was nothing to cut
+    // it short either -- the board just stopped, showing no USB device at all
+    // while BOOTSEL still mounted. Every line of main() is covered from here.
+    //
     // Before anything else can consume the watchdog reboot cause — a
     // fault-triggered reboot looks like any other to run_self_tests().
     g_prior_fault = platform::take_prior_fault(&g_fault);
     g_watchdog_caused_reboot = watchdog_caused_reboot();
+    platform::boot_trace_begin();
+
+    platform::boot_stage(platform::BootStage::kStdio);
+    // Skipped only after this stage has wedged repeatedly: the board then
+    // boots with no serial console at all, which is why the wedge report is
+    // also painted on the panel below.
+    if (!platform::skip_stdio_this_boot()) {
+        stdio_init_all();
+    }
     // Paint the unused stack now, while it is shallow, so the heartbeat
     // below can report how deep anything has actually gone (D47).
     platform::paint_stack();
 
     g_init_status = platform::init();
+    platform::boot_stage(platform::BootStage::kSelfTest);
     run_self_tests();
+    // Disarms the boot watchdog: the loads below go through FatFs, where a
+    // slow card legitimately takes seconds. The backlight came on back in
+    // platform::init(), where it now lives.
+    platform::boot_stage(platform::BootStage::kStateLoad);
 
     math::fn::seed_rand(get_rand_64());
-
-    platform::display().set_backlight(200);
 
     // Dual-core display pipeline (D10, revived 2026-07-25): core 1 DMAs
     // the current strip while core 0 renders the next. Strip mode (Pico 1)
@@ -406,6 +474,16 @@ int main() {
     // render_frame below. The D10 stall was XIP flash contention with
     // core 0's USB stack, fixed by RAM-residency — see the D10 addendum.
     gfx::start_display_service();
+
+    // Before any UI paints over it. The serial copy still goes out on the
+    // heartbeat for the boots where serial exists.
+    {
+        platform::BootStage wedge_stage = platform::BootStage::kEntry;
+        uint32_t wedge_streak = 0;
+        if (platform::prior_boot_wedged(&wedge_stage, &wedge_streak)) {
+            show_wedge_banner(wedge_stage, wedge_streak);
+        }
+    }
 
     apps::home_screen().load_state();
     apps::load_graph_state();
@@ -471,6 +549,11 @@ int main() {
     // Event-driven rendering: a full-frame push is ~200 ms, so redraw only
     // after input (or the initial frame) instead of every loop iteration.
     bool dirty = true;
+
+    // Boot is over: clear the wedge streak, and make sure nothing left the
+    // boot watchdog armed behind us.
+    platform::boot_trace_end();
+
     while (true) {
         const bool psram_healthy = g_init_status.psram && g_psram_alloc_ok;
         const bool sd_healthy = g_init_status.storage && g_sd_test == SdTest::kOk;
@@ -666,6 +749,24 @@ int main() {
             }
         }
 
+        // Previous boot never reached the main loop (2026-08-30). On the
+        // same 30 s heartbeat as the blocks above and for a sharper version
+        // of the same reason: the boot this reports on is one where nothing
+        // was capturable while it was happening.
+        {
+            static uint32_t last_wedge_report_ms = 0;
+            platform::BootStage wedge_stage = platform::BootStage::kEntry;
+            uint32_t wedge_streak = 0;
+            const uint32_t now_ms = platform::uptime_ms();
+            if (platform::prior_boot_wedged(&wedge_stage, &wedge_streak) && now_ms > 3'000 &&
+                now_ms - last_wedge_report_ms >= 30'000) {
+                last_wedge_report_ms = now_ms;
+                printf("boot: previous boot wedged at stage %s, streak %lu\n",
+                       platform::boot_stage_name(wedge_stage),
+                       static_cast<unsigned long>(wedge_streak));
+            }
+        }
+
         // P6-14 hardware spike (2026-08-14): does watchdog_caused_reboot()
         // read false after a genuine power-cycle? Same heartbeat reasoning
         // as the blocks above — a one-shot before USB enumerates would be
@@ -736,6 +837,10 @@ int main() {
                     }
                 }
             }
+        }
+
+        if (ui::screenshot_tick(mgr)) {
+            dirty = true;
         }
 
         // Drain every queued key before rendering: while a render is in
@@ -867,7 +972,12 @@ int main() {
             }
             // Diagnostics are reached via the typed `diag` command on
             // the home screen (2026-07-18 remap; F6 freed).
-            if (ev.key == platform::Key::kHome && mgr.current() != &apps::home_screen()) {
+            if (ui::is_screenshot_key(ev)) {
+                // Draw what the keys before this one did first, so the
+                // panel and the file agree.
+                mgr.render_frame();
+                ui::take_screenshot(mgr);
+            } else if (ev.key == platform::Key::kHome && mgr.current() != &apps::home_screen()) {
                 // HOME returns to the home screen from anywhere. On the
                 // home screen itself it falls through to the input line
                 // (cursor-to-start).

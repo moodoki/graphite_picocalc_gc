@@ -18,6 +18,110 @@ Format:
 
 ---
 
+## D102: a screenshot draws the screen again, straight into a PNG on the card
+
+**Date**: 2026-12-14
+**Status**: Accepted
+**Context**: #19, asked for again on the forum: save a graph to use elsewhere.
+The Pico 1 never holds a whole frame (200 KB), and the issue assumed a capture
+would have to accumulate strips in PSRAM. It also assumed the Pico 2 always
+has one; it does not, because `frame_buf` holds only the last dirty band.
+(D101 is on the boot-wedge branch.)
+**Decision**: `Alt+P` calls the current screen's `render()` again, 16 rows at
+a time, into the idle render strips, and streams each row through a small PNG
+encoder to `/picocalc/screenshots/`. One code path for both boards. The
+encoder uses the "Up" filter, distance-1 matches and fixed Huffman codes.
+**Rationale**: Strip mode already requires `render()` to be repeatable, so
+drawing once more is nothing new. No PSRAM means a screenshot still works when
+PSRAM is down. Both buffers are borrowed (`strip_buf`, `io_scratch`), so it
+costs 28 bytes of static SRAM on the Pico 1. PNG because the point is to use
+the picture elsewhere. Files are about 15 KB, and 43 KB for a graph.
+**Tradeoffs**: **A Python script's graphics cannot be captured.** They go
+straight to the panel, outside any `render()`, so there is nothing to draw
+again, and `Alt+P` is refused while `owns_display()` holds. With the panel not
+ours to write on, the refusal is reported only over serial. The encoder is
+also worse than a real deflate, by design.
+**Revisit when**: Someone needs script graphics. The likely route is keeping a
+copy in PSRAM of what `calc_canvas` pushes, then encoding from that.
+
+---
+
+## D101: a boot watchdog and a stage trace, because a wedge in bring-up is indistinguishable from a dead board
+
+**Date**: 2026-08-30
+**Status**: Accepted
+**Context**: A Pico 1 powered off and then would not come back, twice, and was
+recovered both times by a BOOTSEL reflash. Investigation ruled out every
+non-volatile cause: the firmware never writes its own flash (no
+`flash_range_*` anywhere in `src/`), MicroPython has no flash VFS here, the SD
+block layer is deadline-guarded throughout, and the persisted-state loaders
+validate magic, dtype and count. The developer then left the unit long enough
+to drain and it booted normally **without a reflash** — so the reflash had
+never been the fix, and the stuck state was volatile with a decay time longer
+than a normal power-off. `3V3_OUT` is the Pico module's own regulator output
+and feeds the QSPI flash, the PSRAM (U301) and the SD card; a chip on it left
+un-reset while the RP2040 does reset fits every observation.
+**Decision**: Instrument rather than guess. Three changes: the backlight comes
+on inside `platform::init()` right after `display().init()` instead of after
+the self-tests; a new firmware-only `platform/boot_trace.{hpp,cpp}` records
+the bring-up stage in `__uninitialized_ram` and reports a previous boot's
+wedge on the 30 s heartbeat; and a 5 s watchdog is armed across
+`platform::init()` and `run_self_tests()`, disarmed at `kStateLoad`.
+**Rationale**: The failure could not be attributed because bring-up is silent.
+A wedge inside `platform::init()` looks exactly like a board that never
+started — dark panel, dead keys, and no serial, since boot printfs race USB
+enumeration by ~2 s and are lost on precisely the boot worth seeing. The one
+stretch that can block forever is `psram_spi_init()`'s PIO and DMA waits,
+which have no timeout at all (`drivers/rp2040-psram/psram_spi.h`); the bulk
+test's watchdog arms later, inside `run_self_tests()`, so nothing was covering
+them. Lit-but-blank is a diagnosis; dark is not.
+**Tradeoffs**: The watchdog turns a permanent hang into a reboot loop, which
+needs its own escape — after 3 consecutive wedges at `kPsram`, bring-up skips
+PSRAM and the calculator comes up with a red indicator, the same shape as
+`fault.cpp`'s `kFaultsBeforeBootsel`. The guarded window deliberately stops
+before the state loads: those go through FatFs, where a slow card legitimately
+takes seconds, and guarding them would trade a hang we can already bound for a
+reboot loop we could not. Cost is **+28 bytes of static SRAM** (246,864 vs
+246,836) and one more source of `boot: watchdog_caused_reboot=1`, which now
+also reads 1 after a wedge reboot — read it alongside the wedge line printed
+just above it. **The mechanism was proven on hardware** with a temporary
+injected hang: three ~5 s reboot cycles, then the escape, then `boot: previous
+boot wedged at stage psram, streak 3`.
+**Amended 2026-08-30 (second occurrence)**: the first cut armed the watchdog
+**after** `stdio_init_all()`, which left the one stage that most needs it
+uncovered. A wedge inside USB bring-up has no serial to report itself and, with
+the watchdog armed later, nothing to cut it short — the board just stops. The
+signature is diagnostic on its own: **no USB device of any kind, yet BOOTSEL
+still mounts.** That also retires both earlier candidates, because each
+predicted a USB device — a bootrom that rejected boot2 would have shown
+`RPI-RP2` unprompted, and a wedge past stdio would have enumerated as CDC and
+gone quiet. `boot_trace_begin()` now runs first in `main()`; a new `kStdio`
+stage carries its own skip escape; and because skipping stdio costs the serial
+console, `show_wedge_banner()` paints the stage and streak on the panel for 5 s
+before any UI. **Pre-`main()` — runtime init and static constructors — remains
+uncovered on purpose**: a hang that survives this change without rebooting
+localizes itself there, which is a bisection result rather than a dead end.
+Verified with a hang injected before `stdio_init_all()`: no USB at any point,
+three ~5 s reboots, escape, panel reading `BOOT WEDGED AT: stdio`. Costs no
+further SRAM (246,864, unchanged); core-0 stack high-water 1,692 → 1,836.
+**Soak closed 2026-12-17, not reproduced, cause unattributed.** Rebuilt on ARM
+GNU Toolchain 16.2.rel1 (build `1320862`) and soaked on the Pico 1 from
+2026-12-14 to 2026-12-17, with the known trigger (power off shortly after power
+on, back on after a short gap) exercised about 15 times. No wedge, no banner,
+no reboot loop. This is **not** evidence of a fix: the last occurrence on 15.3
+(2026-08-30) was followed by months of quiet, and the compiler change moved
+code layout and timing. Merged because the instrumentation is the deliverable,
+and it stays in the firmware, so a future occurrence on `main` still reports
+its stage.
+
+**Revisit when**: The trace attributes a real occurrence and the cause is
+known — at which point the skip escape may become the wrong shape, or the
+guarded window may want to move. Also if `Psram::reinit()` ever gains a caller
+that expects it to work on an unconfigured instance; the `configured_` guard
+this decision added exists because the skip made that path live.
+
+---
+
 ## D100: no 2nd/ALPHA modifier modes — a TI convention a QWERTY keyboard does not need
 
 **Date**: 2026-08-30

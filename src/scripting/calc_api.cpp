@@ -12,6 +12,7 @@
 #include "math/engine.hpp"
 #include "math/lists.hpp"
 #include "math/matrix.hpp"
+#include "math/named_lists.hpp"
 #include "math/solve_expr.hpp"
 #include "math/stats.hpp"
 #include "math/types.hpp"
@@ -62,7 +63,16 @@ bool g_show_graph_requested = false;
 // calc_api_begin_run, walked at calc_api_flush_run — see D82 for why these
 // two are deferred while variables and graph state are not.
 std::uint32_t g_lists_dirty = 0;
+std::uint32_t g_named_lists_dirty = 0;
 std::uint32_t g_matrices_dirty = 0;
+bool g_names_index_dirty = false;
+bool g_mat_ans_dirty = false;
+
+// The scratch matrix a Python nested list is copied into. One, file-static,
+// and clear()ed at the end of every operation so its ArrayStore slab goes
+// straight back — measured peak is 12 live of 14, so a transient one fits but
+// a permanently-held one would not be free.
+math::Array g_mat_scratch;
 
 void persist(CalcPersistTarget what, int index = -1) {
     if (g_persist != nullptr) {
@@ -144,7 +154,31 @@ constexpr std::size_t kAnalysisStackNeed = 2000;
 // Every other matrix op here is 492 or under and rides kEvalStackNeed —
 // confirmed on the same 10x10 for det, inverse and rref, none of which set a
 // new mark.
-constexpr std::size_t kEigenStackNeed = 1900;
+// Updated after Issue #89 (Task 2) moved eigen_core's h[10][10], cs_arr, and
+// sn_arr into g_rowb.d (frame 1,248 -> 416 B). Re-measured on Pico 1 H with
+// -DPICOCALC_STACK_PROBE=ON (2026-12-19), 10x10 Hilbert matrix:
+//
+//   call site                          free at entry   peak of 4,096   spare
+//   top level                              2,575          <= 2,612     >= 1,484
+//   two Python functions deep              2,127             2,880        1,216
+//
+// Observed consumption dropped from ~1,470 B to ~911 B; 1,350 keeps > 400 B
+// spare for TinyUSB IRQs while permitting two-deep Python calls.
+constexpr std::size_t kEigenStackNeed = 1350;
+
+// D76 guards for file I/O, persistence, and list statistics (Issue #89,
+// code review Task 2). Measured on Pico 1 H with FF_FS_TINY=1 and
+// -DPICOCALC_STACK_PROBE=ON (2026-12-19):
+//
+//   binding                          free at entry   peak of 4,096   consumed
+//   store/plot/window (persist)      2,807..2,879         1,860       <= 571
+//   list_files("/") (worst file op)         2,543         2,612     <= 1,059
+//   stat_stddev(1) (400 elements)           2,783      <= 2,612     <= 1,299
+//
+// Each threshold adds ~400 B margin above worst-case observed consumption.
+constexpr std::size_t kFileStackNeed = 1450;
+constexpr std::size_t kPersistStackNeed = 1000;
+constexpr std::size_t kStatStackNeed = 1700;
 
 // True when the path is safe to enter. No hook installed means yes: the host
 // test harness runs on a stack where none of this is a question.
@@ -333,6 +367,33 @@ CalcStatus eval_impl(const char* expr, CalcKind* kind, double* re, double* im, c
         *err = ur.error;
         return kCalcFailed;
     }
+    // HomeResult::scalar_value is the REAL PART ONLY (unified_home.cpp:134).
+    // Propagate commit flags so calc.eval("42->a"), "{1,2}->l1", matrices,
+    // named lists, and MatAns persist the same way HomeScreen does.
+    const math::unified::Commit& c = ur.commit;
+    if (c.var >= 0) {
+        persist(kCalcPersistVars);
+    }
+    if (c.matrix >= 0) {
+        g_matrices_dirty |= 1U << c.matrix;
+    }
+    if (c.mat_ans) {
+        g_mat_ans_dirty = true;
+    }
+    if (c.names_modified) {
+        g_names_index_dirty = true;
+    }
+    for (int r = 0; r < math::kNamedRefBase + math::NamedLists::kMax; ++r) {
+        if ((c.lists_mask & (1U << r)) == 0) {
+            continue;
+        }
+        if (r < math::kNamedRefBase) {
+            g_lists_dirty |= 1U << r;
+        } else {
+            g_named_lists_dirty |= 1U << (r - math::kNamedRefBase);
+        }
+    }
+
     if (ur.kind != math::unified::HomeKind::kScalar) {
         // List, matrix, or "Done (n lists)". evaluate_home hands back
         // FORMATTED TEXT, never a live Value, so there is no Array* whose
@@ -341,8 +402,6 @@ CalcStatus eval_impl(const char* expr, CalcKind* kind, double* re, double* im, c
         *kind = kCalcText;
         return copy_out(ur.text, text, text_cap, err) ? kCalcOk : kCalcFailed;
     }
-
-    // HomeResult::scalar_value is the REAL PART ONLY (unified_home.cpp:134).
     // The imaginary part is recoverable from Ans, which the VM writes for
     // every scalar result, store or no store (unified_eval.hpp:207), using
     // set_real when the result is real — so a stale imaginary part from an
@@ -360,6 +419,10 @@ CalcStatus eval_impl(const char* expr, CalcKind* kind, double* re, double* im, c
 }
 
 CalcStatus store_impl(const char* name, double re, double im, const char** err) {
+    if (!stack_room(kPersistStackNeed)) {
+        *err = "Not enough stack for store";
+        return kCalcFailed;
+    }
     const VarRef ref = resolve_var(name);
     if (ref.index < 0) {
         *err = ref.err;
@@ -576,6 +639,10 @@ int graph_slot(int one_based, const char** err) {
 }
 
 CalcStatus plot_impl(const char* expr, int* slot, const char** err) {
+    if (!stack_room(kPersistStackNeed)) {
+        *err = "Not enough stack for plot";
+        return kCalcFailed;
+    }
     if (expr == nullptr || expr[0] == 0) {
         *err = "Empty expression";
         return kCalcFailed;
@@ -615,6 +682,10 @@ CalcStatus plot_impl(const char* expr, int* slot, const char** err) {
 }
 
 CalcStatus window_impl(double x_min, double x_max, double y_min, double y_max, const char** err) {
+    if (!stack_room(kPersistStackNeed)) {
+        *err = "Not enough stack for window";
+        return kCalcFailed;
+    }
     if (!(x_min < x_max) || !(y_min < y_max)) {
         *err = "Window needs min < max";
         return kCalcFailed;
@@ -679,13 +750,25 @@ void calc_api_begin_run(void) {
     g_plotted_this_run = false;
     g_show_graph_requested = false;
     g_lists_dirty = 0;
+    g_named_lists_dirty = 0;
     g_matrices_dirty = 0;
+    g_names_index_dirty = false;
+    g_mat_ans_dirty = false;
 }
 
 void calc_api_flush_run(void) {
+    g_mat_scratch.clear();
+    if (g_names_index_dirty) {
+        persist(kCalcPersistNamedIndex);
+    }
     for (int i = 0; i < math::ListStore::kCount; ++i) {
         if ((g_lists_dirty & (1U << i)) != 0) {
             persist(kCalcPersistList, i);
+        }
+    }
+    for (int i = 0; i < math::NamedLists::kMax; ++i) {
+        if ((g_named_lists_dirty & (1U << i)) != 0) {
+            persist(kCalcPersistNamedList, i);
         }
     }
     for (int i = 0; i < math::MatrixStore::kCount; ++i) {
@@ -693,8 +776,14 @@ void calc_api_flush_run(void) {
             persist(kCalcPersistMatrix, i);
         }
     }
+    if (g_mat_ans_dirty) {
+        persist(kCalcPersistMatAns);
+    }
     g_lists_dirty = 0;
+    g_named_lists_dirty = 0;
     g_matrices_dirty = 0;
+    g_names_index_dirty = false;
+    g_mat_ans_dirty = false;
 }
 
 void calc_api_show_graph(void) {
@@ -750,12 +839,6 @@ CalcStatus calc_api_graph_analyze(const char* op, int slot, double lo, double hi
 // ---- 6B.17: lists, and 6B.7: matrices ----
 
 namespace {
-
-// The scratch matrix a Python nested list is copied into. One, file-static,
-// and clear()ed at the end of every operation so its ArrayStore slab goes
-// straight back — measured peak is 12 live of 14, so a transient one fits but
-// a permanently-held one would not be free.
-math::Array g_mat_scratch;
 
 math::Array* resolve_list(int one_based, const char** err) {
     if (one_based < 1 || one_based > math::ListStore::kCount) {
@@ -845,6 +928,10 @@ CalcStatus list_append_impl(int list, double value, const char** err) {
 }
 
 CalcStatus list_stat_impl(int list, const char* what, double* out, const char** err) {
+    if (!stack_room(kStatStackNeed)) {
+        *err = "Not enough stack for list_stat";
+        return kCalcFailed;
+    }
     const math::Array* a = resolve_list(list, err);
     if (a == nullptr) {
         return kCalcFailed;
@@ -924,6 +1011,9 @@ CalcStatus mat_read_row_impl(int row, int count, double* out, const char** err) 
 
 CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* cols,
                        const char** err) {
+    struct ScratchGuard {
+        ~ScratchGuard() { g_mat_scratch.clear(); }
+    } const scratch_guard;
     if (!g_mat_scratch.is_matrix()) {
         *err = "No matrix given";
         return kCalcFailed;
@@ -940,6 +1030,7 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
         return ok ? kCalcOk : kCalcFailed;
     }
     math::Array& out = math::mat_ans_mutable();
+    bool writes_mat_ans = true;
     if (std::strcmp(op, "inverse") == 0) {
         ok = math::matops::inverse(g_mat_scratch, out, err);
     } else if (std::strcmp(op, "transpose") == 0) {
@@ -949,6 +1040,7 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
     } else if (std::strcmp(op, "copy_out") == 0) {
         // Scratch -> MatAns, so get_matrix reads its result through the same
         // path every other op does rather than having a second reader.
+        writes_mat_ans = false;
         ok = math::matops::copy(g_mat_scratch, out);
         if (!ok) {
             *err = "Out of matrix storage";
@@ -968,6 +1060,9 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
     if (!ok) {
         return kCalcFailed;
     }
+    if (writes_mat_ans) {
+        g_mat_ans_dirty = true;
+    }
     // eigenvalues yields a 1-D list; report it as a single row so the caller
     // has one shape convention to read back through.
     *rows = out.is_matrix() ? out.dim(0) : 1;
@@ -976,6 +1071,9 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
 }
 
 CalcStatus mat_store_impl(int slot, const char** err) {
+    struct ScratchGuard {
+        ~ScratchGuard() { g_mat_scratch.clear(); }
+    } const scratch_guard;
     if (slot < 0 || slot >= math::MatrixStore::kCount) {
         *err = "Matrix slot must be A-J";
         return kCalcFailed;
@@ -1171,6 +1269,10 @@ void calc_api_set_file_ops(const CalcFileOps* ops) {
 }
 
 CalcStatus calc_api_file_size(const char* path, long* out, const char** err) {
+    if (!stack_room(kFileStackNeed)) {
+        *err = "Not enough stack for file_size";
+        return kCalcFailed;
+    }
     if (g_files == nullptr || path == nullptr) {
         *err = "No filesystem";
         return kCalcFailed;
@@ -1186,6 +1288,10 @@ CalcStatus calc_api_file_size(const char* path, long* out, const char** err) {
 
 CalcStatus calc_api_file_read(const char* path, long offset, char* buf, int len, int* got,
                               const char** err) {
+    if (!stack_room(kFileStackNeed)) {
+        *err = "Not enough stack for file_read";
+        return kCalcFailed;
+    }
     if (g_files == nullptr || path == nullptr) {
         *err = "No filesystem";
         return kCalcFailed;
@@ -1219,6 +1325,10 @@ CalcStatus calc_api_capture_esc(int on, int* prev, const char** err) {
 CalcStatus calc_api_list_dir(const char* path, int skip, int max, CalcDirEntry* out, int* out_count,
                              const char** err) {
     *out_count = 0;
+    if (!stack_room(kFileStackNeed)) {
+        *err = "Not enough stack for list_dir";
+        return kCalcFailed;
+    }
     if (g_files == nullptr || g_files->list == nullptr || path == nullptr || out == nullptr) {
         *err = "No filesystem";
         return kCalcFailed;
@@ -1242,6 +1352,10 @@ CalcStatus calc_api_list_dir(const char* path, int skip, int max, CalcDirEntry* 
 
 CalcStatus calc_api_file_write(const char* path, const char* buf, int len, int append,
                                const char** err) {
+    if (!stack_room(kFileStackNeed)) {
+        *err = "Not enough stack for file_write";
+        return kCalcFailed;
+    }
     if (g_files == nullptr || path == nullptr) {
         *err = "No filesystem";
         return kCalcFailed;
@@ -1254,8 +1368,24 @@ CalcStatus calc_api_file_write(const char* path, const char* buf, int len, int a
     return kCalcOk;
 }
 
-int calc_api_file_exists(const char* path) {
-    return g_files != nullptr && path != nullptr && g_files->exists(path) != 0 ? 1 : 0;
+CalcStatus calc_api_file_exists(const char* path, int* exists, const char** err) {
+    if (exists != nullptr) {
+        *exists = 0;
+    }
+    if (!stack_room(kFileStackNeed)) {
+        if (err != nullptr) {
+            *err = "Not enough stack for file_exists";
+        }
+        return kCalcFailed;
+    }
+    if (g_files == nullptr || path == nullptr || exists == nullptr) {
+        if (err != nullptr) {
+            *err = "No filesystem";
+        }
+        return kCalcOk;
+    }
+    *exists = g_files->exists(path) != 0 ? 1 : 0;
+    return kCalcOk;
 }
 
 // ---- 6B.8: the script canvas ----

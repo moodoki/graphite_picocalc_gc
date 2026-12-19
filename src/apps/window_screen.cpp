@@ -65,12 +65,6 @@ double* WindowScreen::field_ptr(int i) {
     return refs[i < n ? i : n - 1].value;
 }
 
-const char* WindowScreen::field_name(int i) {
-    FieldRef refs[kMaxFields];
-    const int n = fields(refs);
-    return refs[i < n ? i : n - 1].name;
-}
-
 void WindowScreen::on_activate() {
     editing_ = false;
     // The field list depends on the graph mode; re-clamp the selection.
@@ -138,12 +132,9 @@ bool WindowScreen::on_key(const platform::KeyEvent& ev) {
             return true;
         // Global F-key scheme (2026-07-18 remap); F2 = this screen.
         case Key::kF1:
-            push_mode_editor();
-            return true;
-        case Key::kF2:
-            return true;
         case Key::kF3:
-            ui::screen_manager().push(&mode_screen());
+            return handle_global_fkeys(ev);
+        case Key::kF2:
             return true;
         case Key::kF4:
             graph_screen().invalidate();
@@ -186,7 +177,7 @@ void WindowScreen::render(gfx::Framebuffer& fb) {
         const int y = kTopY + i * row_h;
         const bool sel = (i == selected_);
         if (sel) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, row_h, platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, row_h, ui::kSelectBg);
         }
         font.draw_string(fb, 8, y, refs[i].name, kGreen);
         font.draw_char(fb, 8 + name_chars * font.width(), y, '=', kWhite);
@@ -202,7 +193,7 @@ void WindowScreen::render(gfx::Framebuffer& fb) {
     }
 
     const int sk = platform::kScreenH - 20;
-    fb.fill_rect(0, sk, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
+    fb.fill_rect(0, sk, platform::kScreenW, 20, ui::kBarBg);
     font.draw_string(fb, 2, sk + 4, "ENTER:EDIT DEL:CLR F5:GRPH ESC:BACK", kGrayLine);
 }
 

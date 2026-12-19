@@ -40,8 +40,10 @@ on both boards, and 6.4 does not change that rule for any other phase.
   hardest, and the host cannot feel it at all.
 - **No FPU difference.** The Pico 1 has no hardware FPU; the host does.
   Floating-point results may agree here and not there.
-- **No strip pipeline, no core 1.** The host takes the full-framebuffer
-  path, so the Pico 1's ping-pong strip rendering is never exercised.
+- **No core 1, and no strips by default.** The host draws whole frames.
+  `-DGRAPHITE_HOST_STRIPS=ON` draws in the Pico 1's 8-row strips instead,
+  which catches a screen that renders wrongly at a strip boundary. The
+  ping-pong buffers and the core-1 DMA hand-off are still never exercised.
 - **No panel, no SPI, no DMA timing.** Rendering is correct-by-construction
   here in a way it is not on glass.
 - **No PSRAM.** `math::psram_backend` runs over a `malloc` arena, so
@@ -60,9 +62,11 @@ otherwise.
 |---|---|
 | `--shot <file.ppm>` | Render one frame and exit. Required. |
 | `--eval <line>` | Submit a line to the home screen first, as the firmware's serial injection does. Repeatable. |
-| `--key <name>` | Queue one key: a name from `platform::key_names` (`up`, `enter`, `esc`, `f1`…) or a single character. Repeatable. |
+| `--key <name>` | Queue one key: a name from `platform::key_names` (`up`, `enter`, `esc`, `f1`…) or a single character, optionally after `alt+`. `alt+p` saves a screenshot under the storage root. Repeatable. |
 | `--keyscript <file>` | Replay a file of key names. Whitespace-separated, `#` comments to end of line. |
 | `--run <script.py>` | Run a Python file through the same `exec_file()` the program screen uses for an SD app. |
+| `--unhealthy <list>` | Show SD and/or PSRAM as down: `sd`, `psram` or `sd,psram`. |
+| `--battery <0-100>` | Charge to show in the status bar. Without it the bar reads `--`, which leaves a title up to two characters **more** room than a board does. |
 
 Key scripts are how a screen that must be *navigated to* gets photographed
 — the file manager, a modal softkey set, a screen with a flag raised. The

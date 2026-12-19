@@ -19,7 +19,6 @@ namespace {
 
 constexpr int kTopY = 44;
 constexpr int kRowH = 28;
-constexpr int kSoftkeyY = 300;
 constexpr int kMaxParams = 4;
 
 // Parameter slots (indexes into DistScreen::vals_) with display labels
@@ -151,20 +150,38 @@ void DistScreen::calculate() {
     const FnSpec& fs = kDists[dist_].fns[fn_];
     // Two renderings of the same call: full precision for the engine,
     // display precision for the on-screen expression.
+    auto clamp_add = [](int cur, int written, size_t cap) -> int {
+        if (written < 0 || static_cast<size_t>(cur) + static_cast<size_t>(written) >= cap) {
+            return static_cast<int>(cap - 1);
+        }
+        return cur + written;
+    };
     char call[128];
-    int pos = std::snprintf(call, sizeof(call), "%s(", fs.fn_name);
-    int dpos = std::snprintf(expr_, sizeof(expr_), "%s(", fs.fn_name);
+    int pos = clamp_add(0, std::snprintf(call, sizeof(call), "%s(", fs.fn_name), sizeof(call));
+    int dpos = clamp_add(0, std::snprintf(expr_, sizeof(expr_), "%s(", fs.fn_name), sizeof(expr_));
     for (int i = 0; i < fs.nparams; ++i) {
         const auto v = static_cast<double>(vals_[fs.params[i]]);
-        pos += std::snprintf(call + pos, sizeof(call) - static_cast<size_t>(pos), "%s%.17g",
-                             i > 0 ? "," : "", v);
+        if (static_cast<size_t>(pos) + 1 < sizeof(call)) {
+            pos = clamp_add(pos,
+                            std::snprintf(call + pos, sizeof(call) - static_cast<size_t>(pos),
+                                          "%s%.17g", i > 0 ? "," : "", v),
+                            sizeof(call));
+        }
         char num[24];
         math::format_number(v, num, sizeof(num));
-        dpos += std::snprintf(expr_ + dpos, sizeof(expr_) - static_cast<size_t>(dpos), "%s%s",
-                              i > 0 ? "," : "", num);
+        if (static_cast<size_t>(dpos) + 1 < sizeof(expr_)) {
+            dpos = clamp_add(dpos,
+                             std::snprintf(expr_ + dpos, sizeof(expr_) - static_cast<size_t>(dpos),
+                                           "%s%s", i > 0 ? "," : "", num),
+                             sizeof(expr_));
+        }
     }
-    std::snprintf(call + pos, sizeof(call) - static_cast<size_t>(pos), ")");
-    std::snprintf(expr_ + dpos, sizeof(expr_) - static_cast<size_t>(dpos), ")");
+    if (static_cast<size_t>(pos) + 1 < sizeof(call)) {
+        std::snprintf(call + pos, sizeof(call) - static_cast<size_t>(pos), ")");
+    }
+    if (static_cast<size_t>(dpos) + 1 < sizeof(expr_)) {
+        std::snprintf(expr_ + dpos, sizeof(expr_) - static_cast<size_t>(dpos), ")");
+    }
 
     // Through the engine (same path as typing it; updates Ans like
     // TI's DISTR paste-and-run).
@@ -249,20 +266,11 @@ bool DistScreen::on_key(const platform::KeyEvent& ev) {
             return true;
         // Global F-key scheme (D20).
         case Key::kF1:
-            push_mode_editor();
-            return true;
         case Key::kF2:
-            ui::screen_manager().push(&window_screen());
-            return true;
         case Key::kF3:
-            ui::screen_manager().push(&mode_screen());
-            return true;
         case Key::kF4:
-            goto_graph_trace();
-            return true;
         case Key::kF5:
-            ui::screen_manager().push(&graph_screen());
-            return true;
+            return handle_global_fkeys(ev);
         case Key::kEscape:
             ui::screen_manager().pop();
             return true;
@@ -284,8 +292,7 @@ void DistScreen::render(gfx::Framebuffer& fb) {
     for (int i = 0; i < rows; ++i) {
         const int y = kTopY + i * kRowH;
         if (i == row_) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4,
-                         platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4, ui::kSelectBg);
         }
         const char* label = nullptr;
         char value[28] = {};
@@ -325,8 +332,7 @@ void DistScreen::render(gfx::Framebuffer& fb) {
         font.draw_string(fb, 12, ry + 18, msg_, kRed);
     }
 
-    fb.fill_rect(0, kSoftkeyY, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
-    font.draw_string(fb, 2, kSoftkeyY + 4, "L/R:CHANGE ENTER:EDIT/CALC ESC:BACK", kGrayLine);
+    ui::draw_hint_bar(fb, "L/R:CHANGE ENTER:EDIT/CALC ESC:BACK");
 }
 
 DistScreen& dist_screen() {

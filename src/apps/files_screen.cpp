@@ -558,7 +558,7 @@ void FileBrowserScreen::render(gfx::Framebuffer& fb) {
     for (int i = first; i < count_ && i - first < visible_rows(); ++i) {
         const int y = kTopY + (i - first) * kRowH;
         if (i == selected_) {
-            fb.fill_rect(0, y - 1, platform::kScreenW, kRowH, platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 1, platform::kScreenW, kRowH, ui::kSelectBg);
         }
         const bool armed = armed_name != nullptr && std::strcmp(entries_[i].name, armed_name) == 0;
         if (armed) {
@@ -566,20 +566,24 @@ void FileBrowserScreen::render(gfx::Framebuffer& fb) {
             // the names are already indented past.
             font.draw_string(fb, 0, y, ">", kGrayLine);
         }
-        font.draw_string(fb, 8, y, entries_[i].name,
-                         armed ? kGrayLine : color_for(classify(entries_[i])));
+        // Right column first: it is what the name has to fit beside. Drawn
+        // at full length, a long name ran straight through the size (#73).
         if (entries_[i].is_dir) {
             std::snprintf(line, sizeof(line), "[DIR]");
         } else {
             format_size(entries_[i].size, line, sizeof(line));
         }
-        font.draw_string(fb, platform::kScreenW - font.text_width(line) - 8, y, line, kGrayLine);
+        const int size_x = platform::kScreenW - font.text_width(line) - 8;
+        font.draw_string(fb, size_x, y, line, kGrayLine);
+
+        char shown[sizeof(entries_[i].name)];
+        gfx::fit_text(font, entries_[i].name, size_x - 8 - 8, shown, sizeof(shown));
+        font.draw_string(fb, 8, y, shown, armed ? kGrayLine : color_for(classify(entries_[i])));
     }
 
     const int bar_y = platform::kScreenH - ui::kSoftkeyBarH;
     if (prompt_.active()) {
-        fb.fill_rect(0, bar_y, platform::kScreenW, ui::kSoftkeyBarH,
-                     platform::Color::from_rgb(30, 30, 30));
+        fb.fill_rect(0, bar_y, platform::kScreenW, ui::kSoftkeyBarH, ui::kBarBg);
         prompt_.render(fb, 2, bar_y + 2, platform::kScreenW - 4, font);
         return;
     }
@@ -614,8 +618,7 @@ void FileBrowserScreen::render(gfx::Framebuffer& fb) {
         // strip: it is wider than one softkey cell and would otherwise
         // print over the REN/MKDR labels it overlaps.
         const int sx = status_right - font.text_width(status_);
-        fb.fill_rect(sx - 2, bar_y, status_right - sx + 4, ui::kSoftkeyBarH,
-                     platform::Color::from_rgb(30, 30, 30));
+        fb.fill_rect(sx - 2, bar_y, status_right - sx + 4, ui::kSoftkeyBarH, ui::kBarBg);
         font.draw_string(fb, sx, bar_y + 4, status_, status_is_error_ ? kRed : kGreen);
     }
 }

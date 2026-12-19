@@ -39,7 +39,6 @@ void render_node(const LayoutNode* node, gfx::Framebuffer& fb, int x, int y, con
 
     switch (node->type) {
         case NodeType::kText:
-            font.draw_char(fb, x, y, ' ', color);  // no-op guard for empty
             font.draw_string(fb, x, y, node->t.text, color);
             break;
 
@@ -84,17 +83,6 @@ void render_node(const LayoutNode* node, gfx::Framebuffer& fb, int x, int y, con
             break;
         }
     }
-}
-
-int draw_expression(gfx::Framebuffer& fb, int x, int y, const char* expr, const gfx::Font& font,
-                    platform::Color color) {
-    const Metrics m{font.width(), font.height()};
-    LayoutNode const* root = build_layout(expr, m);
-    if (root == nullptr) {
-        return 0;
-    }
-    render_node(root, fb, x, y, font, color);
-    return root->width;
 }
 
 }  // namespace render

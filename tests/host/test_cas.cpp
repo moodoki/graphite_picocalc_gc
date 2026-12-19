@@ -120,7 +120,9 @@ double eval(const Expr* e, char var, double xval) {
             return std::pow(eval(e->child, var, xval), eval(e->child->next, var, xval));
         case ExprType::kFunc: {
             if (e->child == nullptr) {
-                return std::strcmp(e->func_name, "pi") == 0 ? M_PI : NAN;
+                if (std::strcmp(e->func_name, "pi") == 0) return M_PI;
+                if (std::strcmp(e->func_name, "e") == 0) return M_E;
+                return NAN;
             }
             const double a = eval(e->child, var, xval);
             const char* n = e->func_name;
@@ -784,6 +786,28 @@ void test_home_eval() {
     check(evaluate_home("solve(cos(x) - x, x, 0.5)", true).kind == HomeKind::kNone,
           "home: solve with guess -> none (numeric)");
 
+    // Regression: huge exponent must not wrap negative in poly_coeffs().
+    check(evaluate_home("solve(x^3000000000, x)", true).kind == HomeKind::kError,
+          "home: solve(x^3000000000) fails cleanly");
+    check(evaluate_home("factor(x^3000000000, x)", true).kind == HomeKind::kExpr,
+          "home: factor(x^3000000000) returns unfactored expr without crashing");
+
+    // Regression: chained right-associative '^' must hit kMaxDepth.
+    {
+        char tower[128];
+        std::size_t w = 0;
+        for (int i = 0; i < 20; ++i) {
+            tower[w++] = 'x';
+            tower[w++] = '^';
+        }
+        tower[w++] = 'x';
+        tower[w] = 0;
+        const char* err = nullptr;
+        check(parse_expr(tower, &err) == nullptr && err != nullptr &&
+                  std::strcmp(err, "too deeply nested") == 0,
+              "parser: 20-deep x^x^... hits depth cap");
+    }
+
     // Malformed calls report an error, they don't fall through or crash.
     check(evaluate_home("diff()", true).kind == HomeKind::kError, "home: diff() -> error");
 }
@@ -1132,8 +1156,19 @@ void test_stress_termination() {
     // the right value.
     check_simplify_num("x/x", 1.0);
     check_simplify_num("0^0", 1.0);
+    check_simplify_num("ln(e)", 1.0);
     check_simplify_num("i^4", 1.0);
     check_simplify_num("1/(1/(1/2))", 0.5);
+
+    // Euler's e in CAS (Issue #90).
+    g_cas_pool.reset();
+    const HomeResult de = evaluate_home("diff(e^x, x)", false);
+    check(de.kind == HomeKind::kExpr && de.result != nullptr, "diff(e^x, x) succeeds");
+    g_cas_pool.reset();
+    const HomeResult ie = evaluate_home("integ(e^x, x, 0, 1)", false);
+    check(ie.kind == HomeKind::kExpr && ie.result != nullptr &&
+              std::fabs(eval(ie.result, 'x', 0.0) - (M_E - 1.0)) < 1e-6,
+          "integ(e^x, x, 0, 1) == e - 1");
 }
 
 void test_stress_wide_nary() {

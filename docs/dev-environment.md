@@ -6,7 +6,7 @@ This project targets development on **macOS Apple Silicon**. Adapt as needed for
 
 | Tool | Version | Purpose |
 |------|---------|---------|
-| **arm-none-eabi-gcc** | $\geq$ 13.2 | ARM cross-compiler for RP2040/RP2350 |
+| **arm-none-eabi-gcc** | ARM GNU Toolchain, the version in `scripts/arm-toolchain.env` | ARM cross-compiler for RP2040/RP2350 |
 | **CMake** | $\geq$ 3.20 | Build system generator |
 | **Ninja** | latest | Fast build system (preferred over Make) |
 | **clangd** | $\geq$ 18 | C++ language server |
@@ -39,11 +39,17 @@ echo 'export PATH="$(brew --prefix llvm)/bin:$PATH"' >> ~/.zshrc
 
 ### 2. ARM GNU Toolchain
 
-**Installed on this host**: ARM GNU Toolchain **15.3.rel1** via the Homebrew cask `gcc-arm-embedded` (15.2.rel1 verified working 2026-07-08; upgraded in place by the cask since). The cask is a repackaging of ARM's official Apple Silicon installer and includes newlib.
+> **The version is pinned in [`scripts/arm-toolchain.env`](../scripts/arm-toolchain.env).**
+> CI installs exactly that release (checksum-verified) to build the `.uf2`
+> files that become release artifacts, and `scripts/build-all.sh` warns when
+> the local compiler differs. Build with the same version you test on
+> hardware: when upgrading, change the pin in the same commit (#70).
+
+**Installed on this host**: ARM GNU Toolchain **16.2.rel1** via the Homebrew cask `gcc-arm-embedded` (15.2.rel1 verified working 2026-07-08; upgraded in place by the cask since). The cask is a repackaging of ARM's official Apple Silicon installer and includes newlib.
 
 ```bash
 brew install --cask gcc-arm-embedded
-# → /Applications/ArmGNUToolchain/15.3.rel1/arm-none-eabi/
+# → /Applications/ArmGNUToolchain/16.2.rel1/arm-none-eabi/
 ```
 
 > **The install path carries the version, so it moves on every upgrade** — and a
@@ -70,7 +76,7 @@ Verify:
 
 ```bash
 /Applications/ArmGNUToolchain/*/arm-none-eabi/bin/arm-none-eabi-gcc --version
-# arm-none-eabi-gcc (Arm GNU Toolchain 15.3.Rel1 ...) 15.3.1
+# arm-none-eabi-gcc (Arm GNU Toolchain 16.2.Rel1 ...) 16.2.1
 ```
 
 ### 3. Submodules
@@ -112,7 +118,7 @@ export PICO_SDK_PATH="/Volumes/code/picocalc_gc/pico-sdk"
 
 # ARM toolchain (ArmGNUToolchain cask — the path carries the version, so
 # re-check it after every upgrade; see the warning above)
-export PICO_TOOLCHAIN_PATH="/Applications/ArmGNUToolchain/15.3.rel1/arm-none-eabi"
+export PICO_TOOLCHAIN_PATH="/Applications/ArmGNUToolchain/16.2.rel1/arm-none-eabi"
 
 # Default to Ninja for CMake generators
 export CMAKE_GENERATOR="Ninja"
