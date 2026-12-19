@@ -107,9 +107,9 @@ void ScreenManager::handle_key(const platform::KeyEvent& ev) {
     if (s == nullptr) {
         return;
     }
-    // Alt+S toggles a temporary status-bar peek on screens without a
+    // Alt+M toggles a temporary status-bar peek on screens without a
     // permanent top bar (e.g. DiagScreen, #81).
-    if (ev.pressed && ev.alt_held && ev.key == platform::Key::kS && !s->owns_display() &&
+    if (ev.pressed && ev.alt_held && ev.key == platform::Key::kM && !s->owns_display() &&
         !s->has_status_bar()) {
         peek_active_ = !peek_active_;
         if (peek_active_) {

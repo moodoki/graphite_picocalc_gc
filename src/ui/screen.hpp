@@ -54,7 +54,7 @@ public:
     virtual bool owns_display() const { return false; }
 
     // True when ScreenManager should always draw the top 16 px status bar.
-    // Screens that opt out still get the bar during a temporary Alt+S peek,
+    // Screens that opt out still get the bar during a temporary Alt+M peek,
     // an active notice, or an SD/PSRAM health warning (#81).
     virtual bool has_status_bar() const { return true; }
 
