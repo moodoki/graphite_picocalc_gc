@@ -154,7 +154,31 @@ constexpr std::size_t kAnalysisStackNeed = 2000;
 // Every other matrix op here is 492 or under and rides kEvalStackNeed —
 // confirmed on the same 10x10 for det, inverse and rref, none of which set a
 // new mark.
-constexpr std::size_t kEigenStackNeed = 1900;
+// Updated after Issue #89 (Task 2) moved eigen_core's h[10][10], cs_arr, and
+// sn_arr into g_rowb.d (frame 1,248 -> 416 B). Re-measured on Pico 1 H with
+// -DPICOCALC_STACK_PROBE=ON (2026-12-19), 10x10 Hilbert matrix:
+//
+//   call site                          free at entry   peak of 4,096   spare
+//   top level                              2,575          <= 2,612     >= 1,484
+//   two Python functions deep              2,127             2,880        1,216
+//
+// Observed consumption dropped from ~1,470 B to ~911 B; 1,350 keeps > 400 B
+// spare for TinyUSB IRQs while permitting two-deep Python calls.
+constexpr std::size_t kEigenStackNeed = 1350;
+
+// D76 guards for file I/O, persistence, and list statistics (Issue #89,
+// code review Task 2). Measured on Pico 1 H with FF_FS_TINY=1 and
+// -DPICOCALC_STACK_PROBE=ON (2026-12-19):
+//
+//   binding                          free at entry   peak of 4,096   consumed
+//   store/plot/window (persist)      2,807..2,879         1,860       <= 571
+//   list_files("/") (worst file op)         2,543         2,612     <= 1,059
+//   stat_stddev(1) (400 elements)           2,783      <= 2,612     <= 1,299
+//
+// Each threshold adds ~400 B margin above worst-case observed consumption.
+constexpr std::size_t kFileStackNeed = 1450;
+constexpr std::size_t kPersistStackNeed = 1000;
+constexpr std::size_t kStatStackNeed = 1700;
 
 // True when the path is safe to enter. No hook installed means yes: the host
 // test harness runs on a stack where none of this is a question.
@@ -395,6 +419,10 @@ CalcStatus eval_impl(const char* expr, CalcKind* kind, double* re, double* im, c
 }
 
 CalcStatus store_impl(const char* name, double re, double im, const char** err) {
+    if (!stack_room(kPersistStackNeed)) {
+        *err = "Not enough stack for store";
+        return kCalcFailed;
+    }
     const VarRef ref = resolve_var(name);
     if (ref.index < 0) {
         *err = ref.err;
@@ -611,6 +639,10 @@ int graph_slot(int one_based, const char** err) {
 }
 
 CalcStatus plot_impl(const char* expr, int* slot, const char** err) {
+    if (!stack_room(kPersistStackNeed)) {
+        *err = "Not enough stack for plot";
+        return kCalcFailed;
+    }
     if (expr == nullptr || expr[0] == 0) {
         *err = "Empty expression";
         return kCalcFailed;
@@ -650,6 +682,10 @@ CalcStatus plot_impl(const char* expr, int* slot, const char** err) {
 }
 
 CalcStatus window_impl(double x_min, double x_max, double y_min, double y_max, const char** err) {
+    if (!stack_room(kPersistStackNeed)) {
+        *err = "Not enough stack for window";
+        return kCalcFailed;
+    }
     if (!(x_min < x_max) || !(y_min < y_max)) {
         *err = "Window needs min < max";
         return kCalcFailed;
@@ -892,6 +928,10 @@ CalcStatus list_append_impl(int list, double value, const char** err) {
 }
 
 CalcStatus list_stat_impl(int list, const char* what, double* out, const char** err) {
+    if (!stack_room(kStatStackNeed)) {
+        *err = "Not enough stack for list_stat";
+        return kCalcFailed;
+    }
     const math::Array* a = resolve_list(list, err);
     if (a == nullptr) {
         return kCalcFailed;
@@ -1229,6 +1269,10 @@ void calc_api_set_file_ops(const CalcFileOps* ops) {
 }
 
 CalcStatus calc_api_file_size(const char* path, long* out, const char** err) {
+    if (!stack_room(kFileStackNeed)) {
+        *err = "Not enough stack for file_size";
+        return kCalcFailed;
+    }
     if (g_files == nullptr || path == nullptr) {
         *err = "No filesystem";
         return kCalcFailed;
@@ -1244,6 +1288,10 @@ CalcStatus calc_api_file_size(const char* path, long* out, const char** err) {
 
 CalcStatus calc_api_file_read(const char* path, long offset, char* buf, int len, int* got,
                               const char** err) {
+    if (!stack_room(kFileStackNeed)) {
+        *err = "Not enough stack for file_read";
+        return kCalcFailed;
+    }
     if (g_files == nullptr || path == nullptr) {
         *err = "No filesystem";
         return kCalcFailed;
@@ -1277,6 +1325,10 @@ CalcStatus calc_api_capture_esc(int on, int* prev, const char** err) {
 CalcStatus calc_api_list_dir(const char* path, int skip, int max, CalcDirEntry* out, int* out_count,
                              const char** err) {
     *out_count = 0;
+    if (!stack_room(kFileStackNeed)) {
+        *err = "Not enough stack for list_dir";
+        return kCalcFailed;
+    }
     if (g_files == nullptr || g_files->list == nullptr || path == nullptr || out == nullptr) {
         *err = "No filesystem";
         return kCalcFailed;
@@ -1300,6 +1352,10 @@ CalcStatus calc_api_list_dir(const char* path, int skip, int max, CalcDirEntry* 
 
 CalcStatus calc_api_file_write(const char* path, const char* buf, int len, int append,
                                const char** err) {
+    if (!stack_room(kFileStackNeed)) {
+        *err = "Not enough stack for file_write";
+        return kCalcFailed;
+    }
     if (g_files == nullptr || path == nullptr) {
         *err = "No filesystem";
         return kCalcFailed;
@@ -1312,8 +1368,24 @@ CalcStatus calc_api_file_write(const char* path, const char* buf, int len, int a
     return kCalcOk;
 }
 
-int calc_api_file_exists(const char* path) {
-    return g_files != nullptr && path != nullptr && g_files->exists(path) != 0 ? 1 : 0;
+CalcStatus calc_api_file_exists(const char* path, int* exists, const char** err) {
+    if (exists != nullptr) {
+        *exists = 0;
+    }
+    if (!stack_room(kFileStackNeed)) {
+        if (err != nullptr) {
+            *err = "Not enough stack for file_exists";
+        }
+        return kCalcFailed;
+    }
+    if (g_files == nullptr || path == nullptr || exists == nullptr) {
+        if (err != nullptr) {
+            *err = "No filesystem";
+        }
+        return kCalcOk;
+    }
+    *exists = g_files->exists(path) != 0 ? 1 : 0;
+    return kCalcOk;
 }
 
 // ---- 6B.8: the script canvas ----

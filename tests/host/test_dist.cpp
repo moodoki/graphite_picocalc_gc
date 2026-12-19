@@ -139,6 +139,11 @@ void test_domain_errors() {
     check_nan(binomial_cdf(2, 10, -0.1), "binomial_cdf p<0");
     check_nan(poisson_pmf(1.5, 3), "poisson_pmf non-integer k");
     check_nan(poisson_pmf(2, -1), "poisson_pmf lambda<0");
+    const double inf = std::numeric_limits<double>::infinity();
+    check_nan(binomial_pmf(inf, 10, 0.5), "binomial_pmf inf k");
+    check_nan(binomial_pmf(2, inf, 0.5), "binomial_pmf inf n");
+    check_nan(binomial_pmf(-inf, 10, 0.5), "binomial_pmf -inf k");
+    check_nan(poisson_pmf(inf, 3), "poisson_pmf inf k");
     check_nan(geometric_pmf(2, 0), "geometric_pmf p=0");
     check_nan(geometric_cdf(2, 1.1), "geometric_cdf p>1");
 }

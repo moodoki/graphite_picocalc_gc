@@ -21,6 +21,7 @@
 #include "math/lists.hpp"
 #include "math/matrix.hpp"
 #include "math/named_lists.hpp"
+#include "math/scratch.hpp"
 #include "math/solve_expr.hpp"
 #include "math/unified_home.hpp"
 #include "math/units.hpp"
@@ -1068,6 +1069,7 @@ void HomeScreen::render(gfx::Framebuffer& fb) {
     // math (task 3.6); numeric/error results stay as plain text, while CAS
     // symbolic results are typeset in the accent color (Phase 5, 4D.21).
     const render::Metrics metrics{font.width(), font.height()};
+    const math::scratch::ComputeLease render_lease(math::scratch::Owner::kRenderPool);
     const int visible = visible_count();  // cls hides older entries
     int y = kInputY - 4;
     for (int n = scroll_; y > kStatusH + lh && n < visible; ++n) {

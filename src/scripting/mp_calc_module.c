@@ -903,8 +903,9 @@ static mp_obj_t calc_list_files(mp_obj_t path_obj) {
 
     // Probe the first window before allocating, so a missing directory
     // raises without having built a list to throw away.
-    if (calc_api_list_dir(path, 0, CALC_DIR_WINDOW, win, &n, &err) != kCalcOk) {
-        calc_raise(kCalcFailed, err);
+    CalcStatus st = calc_api_list_dir(path, 0, CALC_DIR_WINDOW, win, &n, &err);
+    if (st != kCalcOk) {
+        calc_raise(st, err);
     }
 
     mp_obj_t out = mp_obj_new_list(0, NULL);
@@ -920,8 +921,9 @@ static mp_obj_t calc_list_files(mp_obj_t path_obj) {
             break;  // short window: the directory ended
         }
         skip += n;
-        if (calc_api_list_dir(path, skip, CALC_DIR_WINDOW, win, &n, &err) != kCalcOk) {
-            calc_raise(kCalcFailed, err);
+        st = calc_api_list_dir(path, skip, CALC_DIR_WINDOW, win, &n, &err);
+        if (st != kCalcOk) {
+            calc_raise(st, err);
         }
         if (n == 0) {
             break;
@@ -932,7 +934,13 @@ static mp_obj_t calc_list_files(mp_obj_t path_obj) {
 static MP_DEFINE_CONST_FUN_OBJ_1(calc_list_files_obj, calc_list_files);
 
 static mp_obj_t calc_file_exists(mp_obj_t p) {
-    return mp_obj_new_bool(calc_api_file_exists(mp_obj_str_get_str(p)));
+    int exists = 0;
+    const char* err = NULL;
+    CalcStatus st = calc_api_file_exists(mp_obj_str_get_str(p), &exists, &err);
+    if (st != kCalcOk) {
+        calc_raise(st, err);
+    }
+    return mp_obj_new_bool(exists);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(calc_file_exists_obj, calc_file_exists);
 

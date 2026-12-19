@@ -13,6 +13,7 @@
 #include "math/cas/parser.hpp"
 #include "math/cas/simplify.hpp"
 #include "math/cas/solve.hpp"
+#include "math/scratch.hpp"
 
 namespace math::cas {
 
@@ -180,6 +181,7 @@ HomeResult evaluate_home(const char* input, bool allow_complex) {
         }
     }
 
+    const math::scratch::ComputeLease cas_lease(math::scratch::Owner::kCas);
     g_cas_pool.reset();
 
     const char* perr = nullptr;

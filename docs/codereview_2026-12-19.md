@@ -218,3 +218,28 @@ Inspecting `build/pico/picocalc_graphcalc.elf` and `.map` directly reveals that 
 3. **Drift consolidation (Issue [#90](https://github.com/moodoki/graphite_picocalc_gc/issues/90), fold chrome work in with #81):**
    - Extract `ui::draw_hint_bar()` + shared chrome color constants + unified F1..F5 navigation helper (using `switch_to` cleanly).
    - Unify `key_from_char` (`key_names.cpp` <-> `keyboard.cpp`), `PCL2` list persistence (`lists_persist` <-> `named_lists_persist`), `split_args` (`solve_expr`/`units`/`cas_eval`), and align `0^0` / `e` / `named_lists` reserved words across evaluators.
+
+---
+
+## 6. Task 2 Results (Issue [#89](https://github.com/moodoki/graphite_picocalc_gc/issues/89), branch `perf/codereview-task2-sram-stack`)
+
+Completed and verified on host + connected Pico 1 H (Pico 2 builds clean; hardware out of service).
+
+| Metric | Before (`998ba75`) | After Task 2 | Delta |
+|---|---:|---:|---:|
+| Pico 1 static SRAM (main bank) | 247,124 B (14 KB free) | 214,484 B (46 KB free) | **-32,640 B (-31.9 KB)** |
+| Pico 1 `.data` | 40,052 B | 32,996 B | **-7,056 B** |
+| Pico 1 `.bss` | 204,736 B | 179,152 B | **-25,584 B** |
+| Pico 2 static SRAM (main bank) | 499,332 B (24 KB free) | 466,484 B (56 KB free) | **-32,848 B (-32.1 KB)** |
+| Pico 2 `.data` | 40,996 B | 33,732 B | **-7,264 B** |
+| Pico 2 `.bss` | 455,936 B | 430,352 B | **-25,584 B** |
+| `Storage::{read,write,append}_file*` stack frame | 576 B | 64 B | **-512 B each** |
+| `eigen_core` stack frame (Pico 1) | 1,248 B | 416 B | **-832 B** |
+| `sinusoid_fit` stack frame (Pico 1) | 992 B | 480 B | **-512 B** |
+| `calc.eigenvalues` 10x10 Hilbert (2 Python calls deep) | 3,864 B peak (232 B spare) | 2,880 B peak (1,216 B spare) | **-984 B** |
+
+### Notes
+- `rint` (292 B on Pico 1, 288 B on Pico 2) remains in `.data` because `libmicropython.a(objfloat.c.o)` calls `nearbyint()` inside the read-only MicroPython submodule.
+- Updated D76 `stack_room()` thresholds in [calc_api.cpp](../src/scripting/calc_api.cpp) from Pico 1 H `-DPICOCALC_STACK_PROBE=ON` measurements: `kEigenStackNeed = 1350`, `kFileStackNeed = 1450`, `kPersistStackNeed = 1000`, `kStatStackNeed = 1700`.
+- Host verification: 23/23 suites (5,880 checks, 0 failures) with `#ifndef NDEBUG` `math::scratch::ComputeLease` active; 38/38 doc images match in both full and strip modes.
+- Hardware verification on Pico 1 H: distributions, matrix `eigenvals`/`eigenvec`, CAS `factor`, `calc.*` file/list/store/plot/stat bindings, and 10x10 Hilbert eigenvalues all pass (peak stack 2,412..2,944 of 4,096).

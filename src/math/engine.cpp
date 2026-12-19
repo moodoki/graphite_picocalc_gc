@@ -194,10 +194,10 @@ int build_lookup(Variables& vars, te_variable* lookup) {
     int fn_count = 0;
     const FnDescriptor* cat = catalog(&fn_count);
     for (int i = 0; i < fn_count; ++i) {
-        if (cat[i].fn == nullptr) {
+        if (!cat[i].has_fn) {
             continue;
         }
-        lookup[li++] = {cat[i].name, cat[i].fn, TE_FUNCTION0 + cat[i].arity, nullptr};
+        lookup[li++] = {cat[i].name, cat[i].te_address(), TE_FUNCTION0 + cat[i].arity, nullptr};
     }
     return li;
 }

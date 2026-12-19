@@ -6,9 +6,9 @@ namespace graph {
 
 SeqSource::SeqSource(int seq_index, double plot_start, double n_max, double plot_step)
     : s_(seq_index),
-      n0_(std::lround(plot_start)),
-      n_max_(std::lround(n_max)),
-      step_(plot_step < 1 ? 1 : std::lround(plot_step)) {}
+      n0_(static_cast<long>(std::round(plot_start))),
+      n_max_(static_cast<long>(std::round(n_max))),
+      step_(plot_step < 1 ? 1 : static_cast<long>(std::round(plot_step))) {}
 
 void SeqSource::begin(const Viewport& /*vp*/) {
     n_ = n0_;
@@ -33,7 +33,7 @@ math::seqexpr::SeqDef make_seq_def(const GraphState& st) {
         def.seed1[s] = st.seq.seed1[s];
         def.seed2[s] = st.seq.seed2[s];
     }
-    def.n_min = std::lround(st.n_min);
+    def.n_min = static_cast<long>(std::round(st.n_min));
     return def;
 }
 

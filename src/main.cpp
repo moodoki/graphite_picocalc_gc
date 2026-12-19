@@ -19,6 +19,7 @@
 #include "platform/app_registry.hpp"
 #include "platform/boot_trace.hpp"
 #include "platform/fault.hpp"
+#include "platform/io_scratch.hpp"
 #include "platform/platform.hpp"
 #include "platform/power.hpp"
 #include "platform/sd_apps.hpp"
@@ -101,8 +102,10 @@ void run_psram_bulk_test() {
         return;  // Leave kNotRun; a late-init retry may succeed.
     }
 
-    static uint8_t src[1024];
-    static uint8_t dst[1024];
+    static_assert(2 * 1024 <= platform::kIoScratchBytes,
+                  "psram bulk test exceeds platform::io_scratch()");
+    uint8_t* src = platform::io_scratch();
+    uint8_t* dst = platform::io_scratch() + 1024;
 
     const bool boot_wd_armed = (watchdog_hw->ctrl & WATCHDOG_CTRL_ENABLE_BITS) != 0;
     watchdog_hw->scratch[0] = kBulkTestMarker;
