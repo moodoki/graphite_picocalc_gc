@@ -31,13 +31,8 @@ public:
 // connected segments with discontinuity detection (Phase 1 heuristic).
 class Plotter {
 public:
-    // Consume a PointSource (mode-agnostic path).
-    void plot(gfx::Framebuffer& fb, const Viewport& vp, PointSource& source,
-              const PlotStyle& style);
-
-    // Pixel-space incremental path. plot() feeds it internally; callers
-    // that replay cached pixel columns (function mode's column cache)
-    // use it directly so both paths share the segment logic.
+    // Pixel-space incremental path used by callers that replay cached pixel
+    // columns/points so every mode shares the segment logic.
     void begin();
     void point(gfx::Framebuffer& fb, int px, int py, bool defined, const PlotStyle& style);
 

@@ -221,16 +221,11 @@ bool TableScreen::on_key(const platform::KeyEvent& ev) {
         // (this screen's "window"), F3 mode, F4 trace, F5 graph
         // toggle, Alt+F5 split; DEL removes the row in ASK mode.
         case Key::kF1:
-            push_mode_editor();
-            return true;
+        case Key::kF3:
+        case Key::kF4:
+            return handle_global_fkeys(ev);
         case Key::kF2:
             ui::screen_manager().push(&table_setup_screen());
-            return true;
-        case Key::kF3:
-            ui::screen_manager().push(&mode_screen());
-            return true;
-        case Key::kF4:
-            goto_graph_trace();
             return true;
         case Key::kF5:
             if (ev.alt_held) {  // Alt+F5: split graph|table
@@ -283,7 +278,7 @@ void TableScreen::render(gfx::Framebuffer& fb) {
     if (top_ == 0) {
         ui::draw_status_bar(fb, table_title);
     } else {
-        fb.fill_rect(0, top_, platform::kScreenW, 16, platform::Color::from_rgb(30, 30, 30));
+        fb.fill_rect(0, top_, platform::kScreenW, 16, ui::kBarBg);
         font.draw_string(fb, 4, top_ + 2, table_title, kGrayLine);
     }
 
@@ -305,7 +300,7 @@ void TableScreen::render(gfx::Framebuffer& fb) {
     for (int i = 0; i < row_count_; ++i) {
         const int y = top_ + kRowsOff + i * kRowH;
         if (i == sel_ && !entering_) {
-            fb.fill_rect(0, y - 1, platform::kScreenW, kRowH, platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 1, platform::kScreenW, kRowH, ui::kSelectBg);
         }
         char buf[12];
         cell_text(indep_[i], buf, sizeof(buf));
@@ -345,18 +340,7 @@ void TableScreen::render(gfx::Framebuffer& fb) {
 
     // Softkey bar — standard divided cells like every other screen.
     // F3 and F4 both return to the previous view (usually the graph).
-    const char* ed = "Y=";
-    switch (graph::state().mode) {
-        case graph::Mode::kParametric:
-            ed = "PAR";
-            break;
-        case graph::Mode::kPolar:
-            ed = "R=";
-            break;
-        default:
-            break;
-    }
-    const char* const keys[6] = {ed, "SETP", "MODE", "TRC", "GRPH", ""};
+    const char* const keys[6] = {mode_editor_label(), "SETP", "MODE", "TRC", "GRPH", ""};
     ui::draw_softkeys(fb, keys);
 }
 

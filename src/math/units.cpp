@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "math/arg_split.hpp"
 #include "math/engine.hpp"
 
 namespace math::unitexpr {
@@ -147,29 +148,9 @@ const Unit* find_unit(const char* name) {
 // One convert(inner) call -> numeric literal in num_out.
 bool eval_convert_call(const char* inner, size_t inner_len, char* num_out, size_t num_cap,
                        const char** err) {
-    // Split on top-level commas.
     const char* starts[3];
     size_t lens[3];
-    int count = 0;
-    int depth = 0;
-    size_t arg_start = 0;
-    for (size_t i = 0; i <= inner_len; ++i) {
-        const char c = i < inner_len ? inner[i] : ',';
-        if (c == '(' || c == '{') {
-            ++depth;
-        } else if (c == ')' || c == '}') {
-            --depth;
-        } else if (c == ',' && depth == 0) {
-            if (count == 3) {
-                *err = "convert needs (value, from, to)";
-                return false;
-            }
-            starts[count] = inner + arg_start;
-            lens[count] = i - arg_start;
-            ++count;
-            arg_start = i + 1;
-        }
-    }
+    const int count = split_args(inner, inner_len, starts, lens, 3);
     if (count != 3) {
         *err = "convert needs (value, from, to)";
         return false;
@@ -259,14 +240,27 @@ bool substitute(char* buf, size_t cap, const char** err) {
                 *err = "Syntax error";
                 return false;
             }
-            char num[32];
-            if (!eval_convert_call(q + 1, static_cast<size_t>(close - q - 1), num, sizeof(num),
-                                   err)) {
+            // Innermost-first: nested convert() inside an argument waits for
+            // an earlier pass to replace it (matching solve_expr.cpp).
+            char inner_probe[kMaxLen];
+            const auto alen = static_cast<size_t>(close - (q + 1));
+            if (alen >= sizeof(inner_probe)) {
+                *err = "Expression too long";
                 return false;
             }
-            // Splice: [buf, p) + num + (close, ...]
+            std::memcpy(inner_probe, q + 1, alen);
+            inner_probe[alen] = 0;
+            if (contains_convert(inner_probe)) {
+                continue;
+            }
+            char num[32];
+            if (!eval_convert_call(q + 1, alen, num, sizeof(num), err)) {
+                return false;
+            }
+            // Splice wrapped in parens so negative results preserve
+            // precedence (e.g. convert(-40, c, f)^2 -> (-40)^2 = 1600).
             char rebuilt[kMaxLen];
-            const int wrote = std::snprintf(rebuilt, sizeof(rebuilt), "%.*s%s%s",
+            const int wrote = std::snprintf(rebuilt, sizeof(rebuilt), "%.*s(%s)%s",
                                             static_cast<int>(p - buf), buf, num, close + 1);
             if (wrote < 0 || wrote >= static_cast<int>(sizeof(rebuilt)) ||
                 static_cast<size_t>(wrote) >= cap) {

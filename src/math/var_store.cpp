@@ -42,6 +42,9 @@ void save_variables(platform::Storage& fs) {
 }
 
 void load_variables(platform::Storage& fs) {
+    if (!fs.mounted()) {
+        return;
+    }
     Variables& v = engine().vars();
     const int n = fs.read_file(kVarsPath, reinterpret_cast<uint8_t*>(&g_img), sizeof(g_img));
     if (n != static_cast<int>(sizeof(g_img)) ||

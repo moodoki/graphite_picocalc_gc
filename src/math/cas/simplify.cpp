@@ -229,6 +229,10 @@ Expr* make_sum(Expr** terms, int n) {
 // ---- Function constant folding (exact values only) -------------------------
 
 Expr* fold_func(const char* name, Expr* arg) {
+    if (std::strcmp(name, "ln") == 0 && arg->is_func() && arg->child == nullptr &&
+        std::strcmp(arg->func_name, "e") == 0) {
+        return Expr::num(1.0);
+    }
     if (!arg->is_num()) {
         return nullptr;
     }

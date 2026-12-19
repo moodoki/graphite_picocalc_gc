@@ -19,7 +19,6 @@ namespace {
 
 constexpr int kTopY = 44;
 constexpr int kRowH = 28;
-constexpr int kSoftkeyY = 300;
 constexpr int kMaxParams = 4;
 
 // Parameter slots (indexes into DistScreen::vals_) with display labels
@@ -267,20 +266,11 @@ bool DistScreen::on_key(const platform::KeyEvent& ev) {
             return true;
         // Global F-key scheme (D20).
         case Key::kF1:
-            push_mode_editor();
-            return true;
         case Key::kF2:
-            ui::screen_manager().push(&window_screen());
-            return true;
         case Key::kF3:
-            ui::screen_manager().push(&mode_screen());
-            return true;
         case Key::kF4:
-            goto_graph_trace();
-            return true;
         case Key::kF5:
-            ui::screen_manager().push(&graph_screen());
-            return true;
+            return handle_global_fkeys(ev);
         case Key::kEscape:
             ui::screen_manager().pop();
             return true;
@@ -302,8 +292,7 @@ void DistScreen::render(gfx::Framebuffer& fb) {
     for (int i = 0; i < rows; ++i) {
         const int y = kTopY + i * kRowH;
         if (i == row_) {
-            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4,
-                         platform::Color::from_rgb(0, 0, 60));
+            fb.fill_rect(0, y - 4, platform::kScreenW, kRowH - 4, ui::kSelectBg);
         }
         const char* label = nullptr;
         char value[28] = {};
@@ -343,8 +332,7 @@ void DistScreen::render(gfx::Framebuffer& fb) {
         font.draw_string(fb, 12, ry + 18, msg_, kRed);
     }
 
-    fb.fill_rect(0, kSoftkeyY, platform::kScreenW, 20, platform::Color::from_rgb(30, 30, 30));
-    font.draw_string(fb, 2, kSoftkeyY + 4, "L/R:CHANGE ENTER:EDIT/CALC ESC:BACK", kGrayLine);
+    ui::draw_hint_bar(fb, "L/R:CHANGE ENTER:EDIT/CALC ESC:BACK");
 }
 
 DistScreen& dist_screen() {

@@ -15,6 +15,7 @@ namespace {
 
 constexpr int kMaxFactors = 32;
 constexpr double kPi = 3.14159265358979323846;
+constexpr double kE = 2.71828182845904523536;
 
 Expr* integrate_rec(const Expr* e, char var, bool allow_parts);
 
@@ -47,7 +48,13 @@ double eval_const(const Expr* e, char var, double x) {
             return std::pow(eval_const(e->child, var, x), eval_const(e->child->next, var, x));
         case ExprType::kFunc: {
             if (e->child == nullptr) {
-                return std::strcmp(e->func_name, "pi") == 0 ? kPi : NAN;
+                if (std::strcmp(e->func_name, "pi") == 0) {
+                    return kPi;
+                }
+                if (std::strcmp(e->func_name, "e") == 0) {
+                    return kE;
+                }
+                return NAN;
             }
             const double a = eval_const(e->child, var, x);
             struct FnEntry {

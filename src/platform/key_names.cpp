@@ -44,7 +44,34 @@ Key key_from_char(char c) {
     if (c >= '0' && c <= '9') {
         return static_cast<Key>(static_cast<int>(Key::k0) + (c - '0'));
     }
-    return c == 0 ? Key::kNone : Key::kPrintable;
+    switch (c) {
+        case '.':
+            return Key::kDot;
+        case '+':
+            return Key::kPlus;
+        case '-':
+            return Key::kMinus;
+        case '*':
+            return Key::kMultiply;
+        case '/':
+            return Key::kDivide;
+        case '^':
+            return Key::kPower;
+        case '(':
+            return Key::kLParen;
+        case ')':
+            return Key::kRParen;
+        case ',':
+            return Key::kComma;
+        case '=':
+            return Key::kEquals;
+        case ' ':
+            return Key::kSpace;
+        case 0:
+            return Key::kNone;
+        default:
+            return Key::kPrintable;
+    }
 }
 
 Key key_from_name(const char* name) {

@@ -30,22 +30,4 @@ void Plotter::point(gfx::Framebuffer& fb, int px, int py, bool defined, const Pl
     pen_down_ = true;
 }
 
-void Plotter::plot(gfx::Framebuffer& fb, const Viewport& vp, PointSource& source,
-                   const PlotStyle& style) {
-    begin();
-    source.begin(vp);
-    double x = 0.0;
-    double y = 0.0;
-    bool defined = false;
-    while (source.next(&x, &y, &defined)) {
-        if (!defined || !std::isfinite(x) || !std::isfinite(y)) {
-            point(fb, 0, 0, false, style);
-            continue;
-        }
-        int py = vp.px_y(y);
-        py = py < -kClampPy ? -kClampPy : (py > kClampPy ? kClampPy : py);
-        point(fb, vp.px_x(x), py, true, style);
-    }
-}
-
 }  // namespace graph

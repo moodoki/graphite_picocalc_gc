@@ -128,7 +128,7 @@ private:
     Array matrices_[kCount];
     // Per-matrix load latch — same reasoning as ListStore::loaded_: a
     // late-init retry must never re-read a matrix that already loaded.
-    bool loaded_[kCount] = {};
+    mutable bool loaded_[kCount] = {};
 };
 
 // Singleton accessor (project convention).

@@ -237,8 +237,8 @@ struct CFn {
 };
 
 const CFn kComplexFns[] = {
-    {"exp", c_exp}, {"ln", c_ln},     {"sin", m_sin},   {"cos", m_cos},
-    {"tan", m_tan}, {"asin", m_asin}, {"acos", m_acos}, {"atan", m_atan},
+    {"ln", c_ln},     {"sin", m_sin},   {"cos", m_cos},   {"tan", m_tan},
+    {"asin", m_asin}, {"acos", m_acos}, {"atan", m_atan},
 };
 
 Complex (*complex_variant(const char* name))(const Complex&) {

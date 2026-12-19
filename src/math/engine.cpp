@@ -107,10 +107,6 @@ bool preprocess(const char* in, char* out, size_t out_len) {
 
 }  // namespace
 
-bool preprocess_factorial(const char* in, char* out, size_t out_len) {
-    return preprocess(in, out, out_len);
-}
-
 bool refs_complex_var(const char* expr, int skip_slot) {
     const Variables& v = engine().vars();
     const char* p = expr;

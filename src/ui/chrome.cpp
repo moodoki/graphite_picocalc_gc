@@ -11,7 +11,6 @@
 namespace ui {
 
 namespace {
-const platform::Color kBarBg = platform::Color::from_rgb(30, 30, 30);
 const platform::Color kBattOk = platform::colors::kGreen;
 const platform::Color kBattLow = platform::Color::from_rgb(255, 180, 0);
 const platform::Color kBattCrit = platform::colors::kRed;
@@ -177,6 +176,12 @@ void draw_softkeys(gfx::Framebuffer& fb, const char* const labels[6]) {
         }
         font.draw_string(fb, i * cell + 2, y + 4, cell_text, kGrayLine);
     }
+}
+
+void draw_hint_bar(gfx::Framebuffer& fb, const char* hint) {
+    const auto& font = gfx::main_font();
+    fb.fill_rect(0, kSoftkeyY, platform::kScreenW, kSoftkeyBarH, kBarBg);
+    font.draw_string(fb, 2, kSoftkeyY + 4, hint, platform::colors::kGrayLine);
 }
 
 }  // namespace ui

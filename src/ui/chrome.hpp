@@ -9,6 +9,9 @@ namespace ui {
 
 constexpr int kStatusBarH = 16;
 constexpr int kSoftkeyBarH = 20;
+constexpr int kSoftkeyY = platform::kScreenH - kSoftkeyBarH;  // 300
+constexpr platform::Color kBarBg = platform::Color::from_rgb(30, 30, 30);
+constexpr platform::Color kSelectBg = platform::Color::from_rgb(0, 0, 60);
 
 // Draw the top status bar: title (left, truncated with an ellipsis if it
 // would reach the right-hand block) and, right-aligned, the angle mode
@@ -49,5 +52,9 @@ const char* current_notice(bool& ok);
 // Draw the bottom softkey bar. `labels` is 6 entries (F1..F6); a null or
 // empty entry leaves that slot blank.
 void draw_softkeys(gfx::Framebuffer& fb, const char* const labels[6]);
+
+// Draw a bottom single-line key-hint bar (same 20 px dark band and x=2, y+4
+// text placement used across menus, editors, and form screens).
+void draw_hint_bar(gfx::Framebuffer& fb, const char* hint);
 
 }  // namespace ui

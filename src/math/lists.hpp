@@ -37,7 +37,7 @@ private:
     // Per-list load latch so a late-init retry (waiting on PSRAM for one
     // big list, say) never re-reads a list that already loaded — that
     // would clobber an in-session edit made while the retry was pending.
-    bool loaded_[kCount] = {};
+    mutable bool loaded_[kCount] = {};
 };
 
 // Singleton accessor (project convention).

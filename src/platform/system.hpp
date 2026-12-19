@@ -35,4 +35,8 @@ uint32_t uptime_ms();
 // the ADC on first call. Returns NaN if the reading is unavailable.
 float die_temp_c();
 
+// Reboot into the USB bootloader (BOOTSEL) on hardware, or exit cleanly on
+// the desktop host build.
+void reboot_bootloader();
+
 }  // namespace platform

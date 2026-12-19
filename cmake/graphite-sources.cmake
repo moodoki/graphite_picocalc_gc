@@ -71,6 +71,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/math/scratch.cpp
     ${GRAPHITE_ROOT}/src/math/array.cpp
     ${GRAPHITE_ROOT}/src/math/lists.cpp
+    ${GRAPHITE_ROOT}/src/math/list_io.cpp
     ${GRAPHITE_ROOT}/src/math/lists_persist.cpp
     ${GRAPHITE_ROOT}/src/math/named_lists.cpp
     ${GRAPHITE_ROOT}/src/math/named_lists_persist.cpp
@@ -81,6 +82,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/math/matrix.cpp
     ${GRAPHITE_ROOT}/src/math/matrices_persist.cpp
     ${GRAPHITE_ROOT}/src/math/numeric_solve.cpp
+    ${GRAPHITE_ROOT}/src/math/arg_split.cpp
     ${GRAPHITE_ROOT}/src/math/solve_expr.cpp
     ${GRAPHITE_ROOT}/src/math/complex.cpp
     ${GRAPHITE_ROOT}/src/math/unified_compile.cpp

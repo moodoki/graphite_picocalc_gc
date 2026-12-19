@@ -227,7 +227,15 @@ void set_stack_top(char* addr) {
 
 }  // namespace host
 
+namespace host {
+void request_exit();
+}
+
 namespace platform {
+
+void reboot_bootloader() {
+    host::request_exit();
+}
 
 InitStatus init() {
     // Same order as platform.cpp, so the host's bring-up reads against
