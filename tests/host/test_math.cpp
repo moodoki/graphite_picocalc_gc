@@ -477,7 +477,7 @@ int main() {
             // Help-only rows (Phase 3A list functions, fn == nullptr)
             // are not engine-registered; their signatures take list
             // args and don't parse as scalar expressions.
-            if (cat[i].fn == nullptr) {
+            if (!cat[i].has_fn) {
                 continue;
             }
             ++g_checks;

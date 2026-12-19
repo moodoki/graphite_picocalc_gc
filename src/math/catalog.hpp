@@ -1,6 +1,29 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
+
 namespace math {
+
+// Typed function pointer union for constexpr catalog rows (keeps kCatalog in
+// .rodata instead of .data SRAM on RP2040/RP2350).
+struct FnPtr {
+    union {
+        std::nullptr_t none;
+        double (*f0)();
+        double (*f1)(double);
+        double (*f2)(double, double);
+        double (*f3)(double, double, double);
+        double (*f4)(double, double, double, double);
+    };
+    constexpr FnPtr() : none(nullptr) {}
+    constexpr FnPtr(std::nullptr_t) : none(nullptr) {}
+    constexpr FnPtr(double (*f)()) : f0(f) {}
+    constexpr FnPtr(double (*f)(double)) : f1(f) {}
+    constexpr FnPtr(double (*f)(double, double)) : f2(f) {}
+    constexpr FnPtr(double (*f)(double, double, double)) : f3(f) {}
+    constexpr FnPtr(double (*f)(double, double, double, double)) : f4(f) {}
+};
 
 // One row per parser-callable function (task 2.26). Drives both engine
 // registration (build_lookup) and the help catalog — one source of
@@ -9,14 +32,31 @@ struct FnDescriptor {
     const char* name;       // "ncr"
     const char* signature;  // "ncr(n, r)" — must itself be parseable
     const char* summary;    // "Combinations: n choose r"
-    void* fn;               // Binding for build_lookup; nullptr = help-only
-                            // (list functions live in list_expr, not tinyexpr).
-                            // NOT const-qualified: this is a function pointer,
-                            // not a pointer to const data, and the qualifier
-                            // forced every consumer that calls it into an
-                            // unclean cast (Phase 5.2). engine.cpp passes it to
-                            // te_variable's const void* field unchanged.
-    int arity;              // 0..4 (TE_FUNCTION0 + arity; te caps at 7)
+    FnPtr fn;               // Typed binding; active member matches arity when has_fn
+    std::uint8_t arity;     // 0..4 for callable rows (TE_FUNCTION0 + arity)
+    bool has_fn;            // false = help-only (list/matrix funcs)
+
+    constexpr FnDescriptor(const char* n, const char* sig, const char* sum, std::nullptr_t,
+                           std::uint8_t a)
+        : name(n), signature(sig), summary(sum), fn(nullptr), arity(a), has_fn(false) {}
+    constexpr FnDescriptor(const char* n, const char* sig, const char* sum, double (*f)(),
+                           std::uint8_t a)
+        : name(n), signature(sig), summary(sum), fn(f), arity(a), has_fn(f != nullptr) {}
+    constexpr FnDescriptor(const char* n, const char* sig, const char* sum, double (*f)(double),
+                           std::uint8_t a)
+        : name(n), signature(sig), summary(sum), fn(f), arity(a), has_fn(f != nullptr) {}
+    constexpr FnDescriptor(const char* n, const char* sig, const char* sum,
+                           double (*f)(double, double), std::uint8_t a)
+        : name(n), signature(sig), summary(sum), fn(f), arity(a), has_fn(f != nullptr) {}
+    constexpr FnDescriptor(const char* n, const char* sig, const char* sum,
+                           double (*f)(double, double, double), std::uint8_t a)
+        : name(n), signature(sig), summary(sum), fn(f), arity(a), has_fn(f != nullptr) {}
+    constexpr FnDescriptor(const char* n, const char* sig, const char* sum,
+                           double (*f)(double, double, double, double), std::uint8_t a)
+        : name(n), signature(sig), summary(sum), fn(f), arity(a), has_fn(f != nullptr) {}
+
+    // Void address for tinyexpr's te_variable table (non-constexpr).
+    void* te_address() const;
 };
 
 // Registration headroom for build_lookup's fixed-size table.

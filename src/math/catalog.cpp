@@ -7,42 +7,27 @@ namespace math {
 
 namespace {
 
-void* fp1(double (*f)(double)) {
-    return reinterpret_cast<void*>(f);
-}
-void* fp2(double (*f)(double, double)) {
-    return reinterpret_cast<void*>(f);
-}
-void* fp0(double (*f)()) {
-    return reinterpret_cast<void*>(f);
-}
-void* fp3(double (*f)(double, double, double)) {
-    return reinterpret_cast<void*>(f);
-}
-void* fp4(double (*f)(double, double, double, double)) {
-    return reinterpret_cast<void*>(f);
-}
-
 // Display order: trig, logs, combinatorics, misc. Summaries must fit
-// the help screen's ~26-char column.
-const FnDescriptor kCatalog[] = {
-    {"sin", "sin(x)", "Sine (angle mode)", fp1(fn::sin_am), 1},
-    {"cos", "cos(x)", "Cosine (angle mode)", fp1(fn::cos_am), 1},
-    {"tan", "tan(x)", "Tangent (angle mode)", fp1(fn::tan_am), 1},
-    {"asin", "asin(x)", "Inverse sine", fp1(fn::asin_am), 1},
-    {"acos", "acos(x)", "Inverse cosine", fp1(fn::acos_am), 1},
-    {"atan", "atan(x)", "Inverse tangent", fp1(fn::atan_am), 1},
-    {"log", "log(x)", "Log base 10", fp1(fn::log10_ti), 1},
-    {"ln", "ln(x)", "Natural log", fp1(fn::ln_nat), 1},
-    {"fac", "fac(n)", "Factorial (also n!)", fp1(fn::factorial), 1},
-    {"ncr", "ncr(n, r)", "n choose r", fp2(fn::ncr), 2},
-    {"npr", "npr(n, r)", "Permutations", fp2(fn::npr), 2},
-    {"rand", "rand()", "Random in [0, 1)", fp0(fn::rand01), 0},
-    {"round", "round(x, n)", "Round to n decimals", fp2(fn::round_n), 2},
-    {"min", "min(a, b)", "Smaller of a and b", fp2(fn::min2), 2},
-    {"max", "max(a, b)", "Larger of a and b", fp2(fn::max2), 2},
-    {"deg", "deg(x)", "Radians to degrees", fp1(fn::deg), 1},
-    {"rad", "rad(x)", "Degrees to radians", fp1(fn::rad), 1},
+// the help screen's ~26-char column. Constexpr keeps the table in .rodata
+// (Flash) instead of .data (SRAM) on RP2040/RP2350.
+constexpr FnDescriptor kCatalog[] = {
+    {"sin", "sin(x)", "Sine (angle mode)", fn::sin_am, 1},
+    {"cos", "cos(x)", "Cosine (angle mode)", fn::cos_am, 1},
+    {"tan", "tan(x)", "Tangent (angle mode)", fn::tan_am, 1},
+    {"asin", "asin(x)", "Inverse sine", fn::asin_am, 1},
+    {"acos", "acos(x)", "Inverse cosine", fn::acos_am, 1},
+    {"atan", "atan(x)", "Inverse tangent", fn::atan_am, 1},
+    {"log", "log(x)", "Log base 10", fn::log10_ti, 1},
+    {"ln", "ln(x)", "Natural log", fn::ln_nat, 1},
+    {"fac", "fac(n)", "Factorial (also n!)", fn::factorial, 1},
+    {"ncr", "ncr(n, r)", "n choose r", fn::ncr, 2},
+    {"npr", "npr(n, r)", "Permutations", fn::npr, 2},
+    {"rand", "rand()", "Random in [0, 1)", fn::rand01, 0},
+    {"round", "round(x, n)", "Round to n decimals", fn::round_n, 2},
+    {"min", "min(a, b)", "Smaller of a and b", fn::min2, 2},
+    {"max", "max(a, b)", "Larger of a and b", fn::max2, 2},
+    {"deg", "deg(x)", "Radians to degrees", fn::deg, 1},
+    {"rad", "rad(x)", "Degrees to radians", fn::rad, 1},
     // List functions (Phase 3A): help-only rows (fn == nullptr) — they
     // take list arguments, which tinyexpr can't, so math::listexpr
     // intercepts them before the engine sees the expression.
@@ -63,24 +48,24 @@ const FnDescriptor kCatalog[] = {
     // default args (spec §5.3). Continuous cdf = P(lo<=X<=hi),
     // inv = lower-tail inverse; long signatures push the help summary
     // column right, so keep these summaries short.
-    {"normal_pdf", "normal_pdf(x,mu,sd)", "Normal density", fp3(dist::normal_pdf), 3},
-    {"normal_cdf", "normal_cdf(lo,hi,mu,sd)", "P(lo<=X<=hi)", fp4(dist::normal_cdf), 4},
-    {"normal_inv", "normal_inv(area,mu,sd)", "Inverse CDF", fp3(dist::normal_inv), 3},
-    {"t_pdf", "t_pdf(x,df)", "Student t density", fp2(dist::t_pdf), 2},
-    {"t_cdf", "t_cdf(lo,hi,df)", "t P(lo<=X<=hi)", fp3(dist::t_cdf), 3},
-    {"t_inv", "t_inv(area,df)", "t inverse CDF", fp2(dist::t_inv), 2},
-    {"chisq_pdf", "chisq_pdf(x,df)", "Chi-sq density", fp2(dist::chisq_pdf), 2},
-    {"chisq_cdf", "chisq_cdf(lo,hi,df)", "P(lo<=X<=hi)", fp3(dist::chisq_cdf), 3},
-    {"chisq_inv", "chisq_inv(area,df)", "Chi-sq inv CDF", fp2(dist::chisq_inv), 2},
-    {"f_pdf", "f_pdf(x,d1,d2)", "F density", fp3(dist::f_pdf), 3},
-    {"f_cdf", "f_cdf(lo,hi,d1,d2)", "F P(lo<=X<=hi)", fp4(dist::f_cdf), 4},
-    {"f_inv", "f_inv(area,d1,d2)", "F inverse CDF", fp3(dist::f_inv), 3},
-    {"binomial_pmf", "binomial_pmf(k,n,p)", "P(X=k)", fp3(dist::binomial_pmf), 3},
-    {"binomial_cdf", "binomial_cdf(k,n,p)", "P(X<=k)", fp3(dist::binomial_cdf), 3},
-    {"poisson_pmf", "poisson_pmf(k,lam)", "P(X=k)", fp2(dist::poisson_pmf), 2},
-    {"poisson_cdf", "poisson_cdf(k,lam)", "P(X<=k)", fp2(dist::poisson_cdf), 2},
-    {"geometric_pmf", "geometric_pmf(k,p)", "P(1st success=k)", fp2(dist::geometric_pmf), 2},
-    {"geometric_cdf", "geometric_cdf(k,p)", "P(X<=k)", fp2(dist::geometric_cdf), 2},
+    {"normal_pdf", "normal_pdf(x,mu,sd)", "Normal density", dist::normal_pdf, 3},
+    {"normal_cdf", "normal_cdf(lo,hi,mu,sd)", "P(lo<=X<=hi)", dist::normal_cdf, 4},
+    {"normal_inv", "normal_inv(area,mu,sd)", "Inverse CDF", dist::normal_inv, 3},
+    {"t_pdf", "t_pdf(x,df)", "Student t density", dist::t_pdf, 2},
+    {"t_cdf", "t_cdf(lo,hi,df)", "t P(lo<=X<=hi)", dist::t_cdf, 3},
+    {"t_inv", "t_inv(area,df)", "t inverse CDF", dist::t_inv, 2},
+    {"chisq_pdf", "chisq_pdf(x,df)", "Chi-sq density", dist::chisq_pdf, 2},
+    {"chisq_cdf", "chisq_cdf(lo,hi,df)", "P(lo<=X<=hi)", dist::chisq_cdf, 3},
+    {"chisq_inv", "chisq_inv(area,df)", "Chi-sq inv CDF", dist::chisq_inv, 2},
+    {"f_pdf", "f_pdf(x,d1,d2)", "F density", dist::f_pdf, 3},
+    {"f_cdf", "f_cdf(lo,hi,d1,d2)", "F P(lo<=X<=hi)", dist::f_cdf, 4},
+    {"f_inv", "f_inv(area,d1,d2)", "F inverse CDF", dist::f_inv, 3},
+    {"binomial_pmf", "binomial_pmf(k,n,p)", "P(X=k)", dist::binomial_pmf, 3},
+    {"binomial_cdf", "binomial_cdf(k,n,p)", "P(X<=k)", dist::binomial_cdf, 3},
+    {"poisson_pmf", "poisson_pmf(k,lam)", "P(X=k)", dist::poisson_pmf, 2},
+    {"poisson_cdf", "poisson_cdf(k,lam)", "P(X<=k)", dist::poisson_cdf, 2},
+    {"geometric_pmf", "geometric_pmf(k,p)", "P(1st success=k)", dist::geometric_pmf, 2},
+    {"geometric_cdf", "geometric_cdf(k,p)", "P(X<=k)", dist::geometric_cdf, 2},
     // Matrices (Phase 4A): help-only rows — [A]-[J] arguments are
     // intercepted by math::matexpr before the engine. Also [A]^-1,
     // [A]^T, [A](r,c), and `-> [C]` store (see help text).
@@ -137,6 +122,26 @@ constexpr int kConstCount = sizeof(kConstants) / sizeof(kConstants[0]);
 static_assert(kConstCount <= kMaxConstants, "grow kMaxConstants");
 
 }  // namespace
+
+void* FnDescriptor::te_address() const {
+    if (!has_fn) {
+        return nullptr;
+    }
+    switch (arity) {
+        case 0:
+            return reinterpret_cast<void*>(fn.f0);
+        case 1:
+            return reinterpret_cast<void*>(fn.f1);
+        case 2:
+            return reinterpret_cast<void*>(fn.f2);
+        case 3:
+            return reinterpret_cast<void*>(fn.f3);
+        case 4:
+            return reinterpret_cast<void*>(fn.f4);
+        default:
+            return nullptr;
+    }
+}
 
 const ConstDescriptor* constants(int* count) {
     *count = kConstCount;
