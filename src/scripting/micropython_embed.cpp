@@ -98,6 +98,7 @@ CalcKeyEvent g_key_queue[kKeyQueueSize];
 int g_key_head = 0;  // next to read
 int g_key_count = 0;
 bool g_esc_seen = false;
+bool g_home_requested = false;
 
 // ---- Opt-in ESC delivery (issue #55) ----
 //
@@ -180,7 +181,12 @@ void drain_keys() {
     for (int guard = 0; guard < 64; ++guard) {
         const platform::KeyEvent ev = platform::keyboard().poll();
         if (ev.pressed) {
-            if (ev.key == platform::Key::kEscape && !g_capture_esc) {
+            if (ev.key == platform::Key::kHome) {
+                // D58: HOME short-circuits to the home screen from anywhere,
+                // including a running script or app with capture_esc enabled.
+                g_home_requested = true;
+                g_esc_seen = true;
+            } else if (ev.key == platform::Key::kEscape && !g_capture_esc) {
                 g_esc_seen = true;
             } else {
                 if (ev.key == platform::Key::kEscape) {
@@ -357,6 +363,8 @@ void PythonInterpreter::shutdown() {
     initialized_ = false;
     running_script_ = false;
     interrupt_pending_ = false;
+    g_esc_seen = false;
+    g_home_requested = false;
 }
 
 void PythonInterpreter::begin_run() {
@@ -371,6 +379,7 @@ void PythonInterpreter::begin_run() {
     g_capture_esc = false;
     g_esc_unconsumed = 0;
     g_esc_seen = false;
+    g_home_requested = false;
     g_key_head = 0;
     g_key_count = 0;
     running_script_ = true;
@@ -454,6 +463,12 @@ void PythonInterpreter::emit(const char* text, std::size_t len) {
     }
 }
 
+bool PythonInterpreter::take_home_requested() {
+    const bool want = g_home_requested;
+    g_home_requested = false;
+    return want;
+}
+
 bool PythonInterpreter::poll_interrupt() {
     if (!running_script_) {
         return false;
@@ -462,6 +477,10 @@ bool PythonInterpreter::poll_interrupt() {
         // Already raised once. Keep saying yes: a script can catch
         // KeyboardInterrupt, and if it does, ESC must still get the user
         // out rather than being swallowed by a bare `except:`.
+        return true;
+    }
+    if (g_esc_seen) {
+        interrupt_pending_ = true;
         return true;
     }
     const std::uint32_t now = platform::uptime_ms();

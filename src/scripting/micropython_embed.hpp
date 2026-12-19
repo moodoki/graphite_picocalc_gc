@@ -77,6 +77,11 @@ public:
     // is a measurement, not an argument (D47/D48).
     static std::size_t stack_limit();
 
+    // True once if HOME interrupted the most recent run (D58), clearing the
+    // latch so callers return straight to the home screen instead of showing
+    // an output pane or staying trapped in a blocking script loop.
+    bool take_home_requested();
+
     // --- Called from mp_port.c's C boundary, not by application code ---
 
     // Fans MicroPython's stdout out to the registered callback.

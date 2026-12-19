@@ -155,6 +155,20 @@ void ProgramScreen::run_current() {
 void ProgramScreen::finish_run() {
     scripting::python().set_output_callback(nullptr);
 
+    // D58: if HOME interrupted the script while the main loop was blocked
+    // inside exec(), tear down the runtime and return straight to HomeScreen.
+    if (scripting::python().take_home_requested()) {
+        app_mode_ = false;
+        canvas_mode_ = false;
+        showing_output_ = false;
+        pending_app_ = nullptr;
+        app_name_ = nullptr;
+        set_dirty_tracking(false);
+        scripting::python().shutdown();
+        ui::screen_manager().pop_to_root();
+        return;
+    }
+
     std::snprintf(header_, sizeof(header_), "%s   heap %u free%s", last_run_ok_ ? "done" : "raised",
                   static_cast<unsigned>(scripting::python().heap_free()),
                   g_log.truncated() ? "  (trimmed)" : "");
