@@ -12,6 +12,7 @@
 #include "math/engine.hpp"
 #include "math/lists.hpp"
 #include "math/matrix.hpp"
+#include "math/named_lists.hpp"
 #include "math/solve_expr.hpp"
 #include "math/stats.hpp"
 #include "math/types.hpp"
@@ -62,7 +63,16 @@ bool g_show_graph_requested = false;
 // calc_api_begin_run, walked at calc_api_flush_run — see D82 for why these
 // two are deferred while variables and graph state are not.
 std::uint32_t g_lists_dirty = 0;
+std::uint32_t g_named_lists_dirty = 0;
 std::uint32_t g_matrices_dirty = 0;
+bool g_names_index_dirty = false;
+bool g_mat_ans_dirty = false;
+
+// The scratch matrix a Python nested list is copied into. One, file-static,
+// and clear()ed at the end of every operation so its ArrayStore slab goes
+// straight back — measured peak is 12 live of 14, so a transient one fits but
+// a permanently-held one would not be free.
+math::Array g_mat_scratch;
 
 void persist(CalcPersistTarget what, int index = -1) {
     if (g_persist != nullptr) {
@@ -333,6 +343,33 @@ CalcStatus eval_impl(const char* expr, CalcKind* kind, double* re, double* im, c
         *err = ur.error;
         return kCalcFailed;
     }
+    // HomeResult::scalar_value is the REAL PART ONLY (unified_home.cpp:134).
+    // Propagate commit flags so calc.eval("42->a"), "{1,2}->l1", matrices,
+    // named lists, and MatAns persist the same way HomeScreen does.
+    const math::unified::Commit& c = ur.commit;
+    if (c.var >= 0) {
+        persist(kCalcPersistVars);
+    }
+    if (c.matrix >= 0) {
+        g_matrices_dirty |= 1U << c.matrix;
+    }
+    if (c.mat_ans) {
+        g_mat_ans_dirty = true;
+    }
+    if (c.names_modified) {
+        g_names_index_dirty = true;
+    }
+    for (int r = 0; r < math::kNamedRefBase + math::NamedLists::kMax; ++r) {
+        if ((c.lists_mask & (1U << r)) == 0) {
+            continue;
+        }
+        if (r < math::kNamedRefBase) {
+            g_lists_dirty |= 1U << r;
+        } else {
+            g_named_lists_dirty |= 1U << (r - math::kNamedRefBase);
+        }
+    }
+
     if (ur.kind != math::unified::HomeKind::kScalar) {
         // List, matrix, or "Done (n lists)". evaluate_home hands back
         // FORMATTED TEXT, never a live Value, so there is no Array* whose
@@ -341,8 +378,6 @@ CalcStatus eval_impl(const char* expr, CalcKind* kind, double* re, double* im, c
         *kind = kCalcText;
         return copy_out(ur.text, text, text_cap, err) ? kCalcOk : kCalcFailed;
     }
-
-    // HomeResult::scalar_value is the REAL PART ONLY (unified_home.cpp:134).
     // The imaginary part is recoverable from Ans, which the VM writes for
     // every scalar result, store or no store (unified_eval.hpp:207), using
     // set_real when the result is real — so a stale imaginary part from an
@@ -679,13 +714,25 @@ void calc_api_begin_run(void) {
     g_plotted_this_run = false;
     g_show_graph_requested = false;
     g_lists_dirty = 0;
+    g_named_lists_dirty = 0;
     g_matrices_dirty = 0;
+    g_names_index_dirty = false;
+    g_mat_ans_dirty = false;
 }
 
 void calc_api_flush_run(void) {
+    g_mat_scratch.clear();
+    if (g_names_index_dirty) {
+        persist(kCalcPersistNamedIndex);
+    }
     for (int i = 0; i < math::ListStore::kCount; ++i) {
         if ((g_lists_dirty & (1U << i)) != 0) {
             persist(kCalcPersistList, i);
+        }
+    }
+    for (int i = 0; i < math::NamedLists::kMax; ++i) {
+        if ((g_named_lists_dirty & (1U << i)) != 0) {
+            persist(kCalcPersistNamedList, i);
         }
     }
     for (int i = 0; i < math::MatrixStore::kCount; ++i) {
@@ -693,8 +740,14 @@ void calc_api_flush_run(void) {
             persist(kCalcPersistMatrix, i);
         }
     }
+    if (g_mat_ans_dirty) {
+        persist(kCalcPersistMatAns);
+    }
     g_lists_dirty = 0;
+    g_named_lists_dirty = 0;
     g_matrices_dirty = 0;
+    g_names_index_dirty = false;
+    g_mat_ans_dirty = false;
 }
 
 void calc_api_show_graph(void) {
@@ -750,12 +803,6 @@ CalcStatus calc_api_graph_analyze(const char* op, int slot, double lo, double hi
 // ---- 6B.17: lists, and 6B.7: matrices ----
 
 namespace {
-
-// The scratch matrix a Python nested list is copied into. One, file-static,
-// and clear()ed at the end of every operation so its ArrayStore slab goes
-// straight back — measured peak is 12 live of 14, so a transient one fits but
-// a permanently-held one would not be free.
-math::Array g_mat_scratch;
 
 math::Array* resolve_list(int one_based, const char** err) {
     if (one_based < 1 || one_based > math::ListStore::kCount) {
@@ -924,6 +971,9 @@ CalcStatus mat_read_row_impl(int row, int count, double* out, const char** err) 
 
 CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* cols,
                        const char** err) {
+    struct ScratchGuard {
+        ~ScratchGuard() { g_mat_scratch.clear(); }
+    } const scratch_guard;
     if (!g_mat_scratch.is_matrix()) {
         *err = "No matrix given";
         return kCalcFailed;
@@ -940,6 +990,7 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
         return ok ? kCalcOk : kCalcFailed;
     }
     math::Array& out = math::mat_ans_mutable();
+    bool writes_mat_ans = true;
     if (std::strcmp(op, "inverse") == 0) {
         ok = math::matops::inverse(g_mat_scratch, out, err);
     } else if (std::strcmp(op, "transpose") == 0) {
@@ -949,6 +1000,7 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
     } else if (std::strcmp(op, "copy_out") == 0) {
         // Scratch -> MatAns, so get_matrix reads its result through the same
         // path every other op does rather than having a second reader.
+        writes_mat_ans = false;
         ok = math::matops::copy(g_mat_scratch, out);
         if (!ok) {
             *err = "Out of matrix storage";
@@ -968,6 +1020,9 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
     if (!ok) {
         return kCalcFailed;
     }
+    if (writes_mat_ans) {
+        g_mat_ans_dirty = true;
+    }
     // eigenvalues yields a 1-D list; report it as a single row so the caller
     // has one shape convention to read back through.
     *rows = out.is_matrix() ? out.dim(0) : 1;
@@ -976,6 +1031,9 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
 }
 
 CalcStatus mat_store_impl(int slot, const char** err) {
+    struct ScratchGuard {
+        ~ScratchGuard() { g_mat_scratch.clear(); }
+    } const scratch_guard;
     if (slot < 0 || slot >= math::MatrixStore::kCount) {
         *err = "Matrix slot must be A-J";
         return kCalcFailed;

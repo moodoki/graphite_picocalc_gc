@@ -452,14 +452,14 @@ static void calc_matrix_in(mp_obj_t obj) {
     mp_obj_get_array(row_items[0], &cols, &first);
 
     const char* err = NULL;
+    if (cols > CALC_CHUNK) {
+        mp_raise_ValueError(MP_ERROR_TEXT("matrix too wide"));
+    }
     CalcStatus st = calc_api_mat_begin((int)rows, (int)cols, &err);
     if (st != kCalcOk) {
         calc_raise(st, err);
     }
     double buf[CALC_CHUNK];
-    if (cols > CALC_CHUNK) {
-        mp_raise_ValueError(MP_ERROR_TEXT("matrix too wide"));
-    }
     for (size_t r = 0; r < rows; ++r) {
         size_t n = 0;
         mp_obj_t* items = NULL;
@@ -476,6 +476,9 @@ static void calc_matrix_in(mp_obj_t obj) {
 
 // MatAns back out as a nested Python list.
 static mp_obj_t calc_matrix_out(int rows, int cols) {
+    if (cols < 0 || cols > CALC_CHUNK) {
+        mp_raise_ValueError(MP_ERROR_TEXT("matrix too wide"));
+    }
     mp_obj_t out = mp_obj_new_list(0, NULL);
     double buf[CALC_CHUNK];
     for (int r = 0; r < rows; ++r) {

@@ -11,6 +11,7 @@
 #include "platform/system.hpp"
 #include "math/lists.hpp"
 #include "math/matrix.hpp"
+#include "math/named_lists.hpp"
 #include "math/var_store.hpp"
 #include "graph/graph_state.hpp"
 
@@ -68,6 +69,15 @@ void persist_state(CalcPersistTarget what, int index) {
             break;
         case kCalcPersistMatrix:
             math::matrices().save(platform::storage(), index);
+            break;
+        case kCalcPersistMatAns:
+            math::save_ans(platform::storage());
+            break;
+        case kCalcPersistNamedList:
+            math::named_lists().save(platform::storage(), index);
+            break;
+        case kCalcPersistNamedIndex:
+            math::named_lists().save_index(platform::storage());
             break;
     }
 }
