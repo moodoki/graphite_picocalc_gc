@@ -13,6 +13,7 @@
 #include <cstring>
 
 #include "platform/app_registry.hpp"
+#include "platform/key_names.hpp"
 #include "platform/sd_apps.hpp"
 
 namespace {
@@ -271,6 +272,27 @@ void test_manifest_truncation_and_limits() {
           "defaults applied with no text at all");
 }
 
+void test_key_from_char() {
+    using platform::Key;
+    check(platform::key_from_char('+') == Key::kPlus, "+ maps to kPlus");
+    check(platform::key_from_char('-') == Key::kMinus, "- maps to kMinus");
+    check(platform::key_from_char('*') == Key::kMultiply, "* maps to kMultiply");
+    check(platform::key_from_char('/') == Key::kDivide, "/ maps to kDivide");
+    check(platform::key_from_char('^') == Key::kPower, "^ maps to kPower");
+    check(platform::key_from_char('(') == Key::kLParen, "( maps to kLParen");
+    check(platform::key_from_char(')') == Key::kRParen, ") maps to kRParen");
+    check(platform::key_from_char('.') == Key::kDot, ". maps to kDot");
+    check(platform::key_from_char(',') == Key::kComma, ", maps to kComma");
+    check(platform::key_from_char('=') == Key::kEquals, "= maps to kEquals");
+    check(platform::key_from_char(' ') == Key::kSpace, "space maps to kSpace");
+    check(platform::key_from_char('a') == Key::kA && platform::key_from_char('Z') == Key::kZ,
+          "letters map consistently");
+    check(platform::key_from_char('0') == Key::k0 && platform::key_from_char('9') == Key::k9,
+          "digits map consistently");
+    check(platform::key_from_char(0) == Key::kNone, "NUL maps to kNone");
+    check(platform::key_from_char('?') == Key::kPrintable, "other chars map to kPrintable");
+}
+
 }  // namespace
 
 int main() {
@@ -288,6 +310,7 @@ int main() {
     test_manifest_absolute_entry();
     test_manifest_type_key();
     test_manifest_truncation_and_limits();
+    test_key_from_char();
 
     std::printf("test_apps: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

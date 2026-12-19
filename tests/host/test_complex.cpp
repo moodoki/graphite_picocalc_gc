@@ -131,6 +131,12 @@ void test_integer_powers() {
     // Past the cap the exp(ln) path takes over; the result must still be
     // right, just not bit-exact.
     check_c(math::c_pow(Complex(0, 1), Complex(400, 0)), 1, 0, "i^400 beyond cap", 1e-6);
+
+    // 0^0 and 0^k align with pow(), tinyexpr, and CAS (Issue #90).
+    check_c(math::c_pow(Complex(0, 0), Complex(0, 0)), 1, 0, "0^0 == 1", exact);
+    check_c(math::c_pow(Complex(0, 0), Complex(2, 0)), 0, 0, "0^2 == 0", exact);
+    const Complex zinv = math::c_pow(Complex(0, 0), Complex(-1, 0));
+    check(std::isinf(zinv.re) && zinv.re > 0 && zinv.im == 0, "0^-1 == +Inf");
 }
 
 void test_trig() {

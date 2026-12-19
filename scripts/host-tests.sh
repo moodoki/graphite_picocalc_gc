@@ -180,7 +180,7 @@ echo "== Compiling + linking test_apps =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra \
     -Isrc \
     tests/host/test_apps.cpp \
-    src/platform/app_registry.cpp src/platform/sd_apps.cpp \
+    src/platform/app_registry.cpp src/platform/sd_apps.cpp src/platform/key_names.cpp \
     -o "$OUT/test_apps"
 
 # The file browser's listing logic (issues #44-#46), split out of
