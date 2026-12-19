@@ -88,10 +88,10 @@ bool kind_has_source(int kind) {
 
 // Integer field: reject non-integers instead of silently rounding.
 bool int_of(math::calc_t v, int* out) {
-    if (std::isnan(v) || std::fabs(v) > 1e9) {
+    if (!std::isfinite(v) || std::fabs(v) > 1e9) {
         return false;
     }
-    const math::calc_t r = std::nearbyint(v);
+    const math::calc_t r = std::round(v);
     if (std::fabs(v - r) > 1e-9) {
         return false;
     }

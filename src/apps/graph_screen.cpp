@@ -310,19 +310,19 @@ void GraphScreen::sync_trace_to_value(double v) {
     switch (mode()) {
         case graph::Mode::kParametric:
             if (st.t_step > 0) {
-                trace_.index = static_cast<int>(std::lround((v - st.t_min) / st.t_step));
+                trace_.index = static_cast<int>(std::round((v - st.t_min) / st.t_step));
             }
             break;
         case graph::Mode::kPolar:
             if (st.theta_step > 0) {
-                trace_.index = static_cast<int>(std::lround((v - st.theta_min) / st.theta_step));
+                trace_.index = static_cast<int>(std::round((v - st.theta_min) / st.theta_step));
             }
             break;
         case graph::Mode::kSeq:
             if (st.seq_style == 1) {
-                trace_.index = static_cast<int>(std::lround((v - st.n_min - 1) * 2));
+                trace_.index = static_cast<int>(std::round((v - st.n_min - 1) * 2));
             } else if (st.plot_step > 0) {
-                trace_.index = static_cast<int>(std::lround((v - st.plot_start) / st.plot_step));
+                trace_.index = static_cast<int>(std::round((v - st.plot_start) / st.plot_step));
             }
             break;
         default:
@@ -528,8 +528,8 @@ void GraphScreen::recompute_seq(const graph::Viewport& vp) {
             const double y = math::seqexpr::map_value(s, vp.data_x(px));
             plot_y_[s][px] = std::isfinite(y) ? clamp_px(vp.px_y(y)) : kOffscreen;
         }
-        const long n0 = std::lround(st.n_min);
-        const long nmax = std::lround(st.n_max);
+        const long n0 = static_cast<long>(std::round(st.n_min));
+        const long nmax = static_cast<long>(std::round(st.n_max));
         double prev = math::seqexpr::value(s, n0);
         int n = 0;
         for (long k = n0 + 1; k <= nmax && n + 1 < kMaxCurvePoints; ++k) {
@@ -1064,7 +1064,7 @@ void GraphScreen::draw_trace(gfx::Framebuffer& fb) const {
                 // Web: cobweb vertices are u-values, emitted two per
                 // step k (recompute_seq): even index i = (u(k-1), u(k)),
                 // odd = (u(k), u(k)), with k = nMin + i/2 + 1.
-                const long n0 = std::lround(st.n_min);
+                const long n0 = static_cast<long>(std::round(st.n_min));
                 const long m = i / 2;
                 const double uk1 = math::seqexpr::value(p, n0 + m);     // u(k-1)
                 const double uk = math::seqexpr::value(p, n0 + m + 1);  // u(k)
@@ -1074,7 +1074,7 @@ void GraphScreen::draw_trace(gfx::Framebuffer& fb) const {
                 }
             } else {
                 // Time series: the point is exactly (n, u(n)).
-                const long n = std::lround(param);
+                const long n = static_cast<long>(std::round(param));
                 const double uv = math::seqexpr::value(p, n);
                 if (std::isfinite(uv)) {
                     math::format_number(static_cast<double>(n), xb, sizeof(xb));
@@ -1131,7 +1131,7 @@ int GraphScreen::indep_px(double v) const {
             if (stp <= 0) {
                 return -1;
             }
-            const int i = static_cast<int>(std::lround((v - mn) / stp));
+            const int i = static_cast<int>(std::round((v - mn) / stp));
             if (i < 0 || i >= pcount_[p] || ppy_[p][i] == kOffscreen) {
                 return -1;
             }

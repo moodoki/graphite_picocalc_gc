@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 
 #include "math/scratch.hpp"
 
@@ -13,6 +14,35 @@ namespace {
 
 constexpr int kChunk = 256;
 constexpr calc_t kPi = 3.14159265358979323846;
+
+// Avoid newlib's libm llround/nextafter in Pico .data SRAM (both pull ~584 B
+// of code out of flash on RP2040/RP2350).
+inline long long round_to_llong(calc_t v) {
+    return static_cast<long long>(std::round(v));
+}
+
+inline calc_t nextafter_dir(calc_t x, bool up) {
+    if (std::isnan(x)) {
+        return x;
+    }
+    if (std::isinf(x)) {
+        return x;
+    }
+    if (x == 0.0) {
+        const calc_t step = std::numeric_limits<double>::denorm_min();
+        return up ? step : -step;
+    }
+    uint64_t bits = 0;
+    std::memcpy(&bits, &x, sizeof(bits));
+    if ((x > 0.0) == up) {
+        ++bits;
+    } else {
+        --bits;
+    }
+    calc_t out = 0.0;
+    std::memcpy(&out, &bits, sizeof(out));
+    return out;
+}
 
 // Streaming chunk buffers overlay the shared compute region (scratch.hpp):
 // stats is mutually exclusive with list_expr/infer/matops, so it reuses
@@ -110,7 +140,7 @@ void select_ranks(const Array& vals, const Array* freq, const Array* filter, cal
             if (filter != nullptr && (g_by[i] < flo || g_by[i] > fhi)) {
                 continue;
             }
-            if (freq != nullptr && std::llround(g_bf[i]) <= 0) {
+            if (freq != nullptr && round_to_llong(g_bf[i]) <= 0) {
                 continue;
             }
             const uint64_t k = key_of(g_bx[i]);
@@ -160,7 +190,7 @@ void select_ranks(const Array& vals, const Array* freq, const Array* filter, cal
                 if (filter != nullptr && (g_by[i] < flo || g_by[i] > fhi)) {
                     continue;
                 }
-                const long long w = freq != nullptr ? std::llround(g_bf[i]) : 1;
+                const long long w = freq != nullptr ? round_to_llong(g_bf[i]) : 1;
                 if (w <= 0) {
                     continue;
                 }
@@ -246,7 +276,7 @@ OneVarStats one_var_impl(const Array& data, const Array* freq) {
                     err = kErrFreq;
                     break;
                 }
-                w = std::llround(f);
+                w = round_to_llong(f);
             }
             if (w == 0) {
                 continue;  // freq 0 excludes the element entirely
@@ -889,8 +919,8 @@ RegressionResult medmed_fit(const Array& xs, const Array& ys) {
     // filtered selection. When x ties straddle a positional boundary,
     // the whole tie run lands in the outer group (deviation from a
     // strict positional split — documented behavior).
-    const calc_t g2_lo = std::nextafter(bx1, HUGE_VAL);
-    const calc_t g2_hi = std::nextafter(bx3, -HUGE_VAL);
+    const calc_t g2_lo = nextafter_dir(bx1, true);
+    const calc_t g2_hi = nextafter_dir(bx3, false);
     long long w1 = 0;
     long long w2 = 0;
     long long w3 = 0;
