@@ -12,6 +12,11 @@ InitStatus init() {
     status.keyboard = true;
 
     boot_stage(BootStage::kDisplay);
+    // Blank the backlight before display().init(): the STM32 south bridge sits
+    // on MCU_3V3 and can hold reg 0x05 lit across resets, exposing uninitialized
+    // ST7365P GRAM during pico_lcd_init()'s TFT_DISPON + sleep_ms(120) before
+    // clear() runs (#72).
+    display().set_backlight(0);
     display().init();
     status.display = display().initialized();
     // Clear uninitialized ST7365P GRAM before lighting the backlight so cold
