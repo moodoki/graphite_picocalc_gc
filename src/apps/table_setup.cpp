@@ -122,7 +122,6 @@ void TableSetupScreen::render(gfx::Framebuffer& fb) {
     // had grown that copy and every one of them silently dropped D26's
     // SD/PSRAM health indicators (#62) -- so a failing card was invisible
     // on exactly the screens a user might be sitting on.
-    ui::draw_status_bar(fb, "TABLE SETUP");
 
     const char* const names[kNumRows] = {"Start", "Step", "Independent"};
     for (int i = 0; i < kNumRows; ++i) {

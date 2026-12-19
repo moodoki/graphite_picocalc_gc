@@ -125,7 +125,6 @@ void ModeScreen::render(gfx::Framebuffer& fb) {
     const auto& font = gfx::main_font();
 
     fb.clear(kBlack);
-    ui::draw_status_bar(fb, "MODE");
 
     const char* const rows[kNumRows][2] = {
         {"Angle", nullptr},

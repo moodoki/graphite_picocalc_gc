@@ -363,12 +363,14 @@ void PythonInterpreter::shutdown() {
     initialized_ = false;
     running_script_ = false;
     interrupt_pending_ = false;
+    last_interrupted_ = false;
     g_esc_seen = false;
     g_home_requested = false;
 }
 
 void PythonInterpreter::begin_run() {
     interrupt_pending_ = false;
+    last_interrupted_ = false;
     last_poll_ms_ = platform::uptime_ms();
     // Resets D68's "has this run plotted yet" latch, so a script's graph is
     // a function of the script and not of what the last one left in Y1-Y7.
@@ -390,8 +392,9 @@ bool PythonInterpreter::exec(const char* code) {
         return false;
     }
     begin_run();
-    const bool ok = picocalc_mp_exec_str(code) != 0;
-    return end_run(ok);
+    const int rc = picocalc_mp_exec_str(code);
+    last_interrupted_ = (rc == 2);
+    return end_run(rc > 0);
 }
 
 bool PythonInterpreter::exec_file(const char* path) {
@@ -408,6 +411,7 @@ bool PythonInterpreter::exec_file(const char* path) {
         std::printf("py: cannot read %s\n", path);
         emit(msg, sizeof(msg) - 1);
     }
+    last_interrupted_ = (rc == 2);
     return end_run(rc > 0);
 }
 
@@ -521,4 +525,8 @@ extern "C" void picocalc_py_output(const char* str, std::size_t len) {
 
 extern "C" int picocalc_py_interrupt_requested(void) {
     return scripting::python().poll_interrupt() ? 1 : 0;
+}
+
+extern "C" int picocalc_py_was_interrupted(void) {
+    return scripting::python().is_interrupted() ? 1 : 0;
 }

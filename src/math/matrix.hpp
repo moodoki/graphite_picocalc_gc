@@ -152,8 +152,8 @@ Array& mat_ans_mutable();
 // all-or-nothing contract as MatrixStore::load — false while it still needs
 // PSRAM (cold boot, D14), so the late-init loop retries — and never clobbers an
 // in-session result once one exists.
-bool save_ans(platform::Storage& storage);
-bool load_ans(platform::Storage& storage);
+bool save_ans(const platform::Storage& storage);
+bool load_ans(const platform::Storage& storage);
 
 // Single-matrix file persistence (PCM2 header + raw row-major elements),
 // shared by MatrixStore and by MatAns (mat_expr). save writes `m` to
@@ -161,7 +161,7 @@ bool load_ans(platform::Storage& storage);
 // value needs the PSRAM tier and PSRAM isn't up yet (cold boot, D14) —
 // same all-or-nothing contract as MatrixStore::load; a missing or
 // corrupt file counts as "done" and leaves `m` empty.
-bool save_matrix_file(platform::Storage& storage, const Array& m, const char* path);
-bool load_matrix_file(platform::Storage& storage, Array& m, const char* path);
+bool save_matrix_file(const platform::Storage& storage, const Array& m, const char* path);
+bool load_matrix_file(const platform::Storage& storage, Array& m, const char* path);
 
 }  // namespace math

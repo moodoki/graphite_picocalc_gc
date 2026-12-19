@@ -269,15 +269,10 @@ void TableScreen::render(gfx::Framebuffer& fb) {
     sel_ = std::max(0, std::min(sel_, kVisibleRows - 1));
 
     fb.clear(kBlack);
-    // Full screen gets the shared bar, which is what carries D26's health
-    // indicators (#62). Inside a split pane it cannot: draw_status_bar
-    // draws at y=0 and this pane starts at top_, so the plain strip stays
-    // there -- the split's graph half is the one with the chrome, exactly
-    // as graph_screen guards its own.
-    const char* const table_title = ask_mode() ? "TABLE (ASK)" : "TABLE";
-    if (top_ == 0) {
-        ui::draw_status_bar(fb, table_title);
-    } else {
+    // Inside a split pane, draw a compact pane header (ScreenManager owns
+    // the top "SPLIT" status bar at y=0, #81).
+    if (top_ > 0) {
+        const char* const table_title = ask_mode() ? "TABLE (ASK)" : "TABLE";
         fb.fill_rect(0, top_, platform::kScreenW, 16, ui::kBarBg);
         font.draw_string(fb, 4, top_ + 2, table_title, kGrayLine);
     }
@@ -342,6 +337,10 @@ void TableScreen::render(gfx::Framebuffer& fb) {
     // F3 and F4 both return to the previous view (usually the graph).
     const char* const keys[6] = {mode_editor_label(), "SETP", "MODE", "TRC", "GRPH", ""};
     ui::draw_softkeys(fb, keys);
+}
+
+const char* TableScreen::status_title(char* /*buf*/, std::size_t /*cap*/) const {
+    return ask_mode() ? "TABLE (ASK)" : "TABLE";
 }
 
 TableScreen& table_screen() {

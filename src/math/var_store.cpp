@@ -30,7 +30,7 @@ VarsImage g_img;
 
 }  // namespace
 
-void save_variables(platform::Storage& fs) {
+void save_variables(const platform::Storage& fs) {
     if (!fs.mounted()) {
         return;
     }
@@ -41,7 +41,7 @@ void save_variables(platform::Storage& fs) {
     fs.write_file(kVarsPath, reinterpret_cast<const uint8_t*>(&g_img), sizeof(g_img));
 }
 
-void load_variables(platform::Storage& fs) {
+void load_variables(const platform::Storage& fs) {
     if (!fs.mounted()) {
         return;
     }

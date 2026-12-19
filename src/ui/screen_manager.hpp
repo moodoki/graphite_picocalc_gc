@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "ui/screen.hpp"
 
 namespace ui {
@@ -21,15 +23,27 @@ public:
     void switch_to(Screen* screen);
     Screen* current() const;
 
-    void handle_key(const platform::KeyEvent& ev) const;
+    void handle_key(const platform::KeyEvent& ev);
+    // Periodic hook to expire the temporary Alt+M chrome peek (#81).
+    // Returns true when the status band was invalidated and needs a redraw.
+    bool tick();
+    // Composite `s` and manager-owned status bar into the currently bound
+    // framebuffer window (shared by render_frame() and PNG screenshots).
+    void render_screen(gfx::Framebuffer& fb, Screen* s) const;
     // Renders one full frame of the current screen via the framebuffer
     // pipeline (dispatches to core 1).
     void render_frame() const;
 
 private:
     static constexpr int kMaxDepth = 8;
+    static constexpr uint32_t kChromePeekMs = 3'000;
+
+    bool should_draw_status_bar(const Screen* s) const;
+
     Screen* stack_[kMaxDepth] = {};
     int depth_ = 0;
+    bool peek_active_ = false;
+    uint32_t peek_until_ms_ = 0;
 };
 
 ScreenManager& screen_manager();

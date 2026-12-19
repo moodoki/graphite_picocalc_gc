@@ -87,18 +87,18 @@ bool validate_state(GraphState& s) {
             sp.y_list = 1;
         }
     }
-    for (int i = 0; i < kFunctionSlots; ++i) {
-        s.y.expr[i][config::kMaxExprLen - 1] = 0;
+    for (auto& expr : s.y.expr) {
+        expr[config::kMaxExprLen - 1] = 0;
     }
     for (int i = 0; i < kParametricSlots; ++i) {
         s.param.x_expr[i][config::kMaxExprLen - 1] = 0;
         s.param.y_expr[i][config::kMaxExprLen - 1] = 0;
     }
-    for (int i = 0; i < kPolarSlots; ++i) {
-        s.polar.expr[i][config::kMaxExprLen - 1] = 0;
+    for (auto& expr : s.polar.expr) {
+        expr[config::kMaxExprLen - 1] = 0;
     }
-    for (int i = 0; i < kSeqSlots; ++i) {
-        s.seq.expr[i][config::kMaxExprLen - 1] = 0;
+    for (auto& expr : s.seq.expr) {
+        expr[config::kMaxExprLen - 1] = 0;
     }
     return true;
 }

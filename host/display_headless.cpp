@@ -10,6 +10,7 @@
 
 #include "host/display_headless.hpp"
 
+#include <algorithm>
 #include <cstdio>
 
 #include "platform/display.hpp"
@@ -55,6 +56,10 @@ void Display::push_rect_dma(int x, int y, int w, int h, const uint16_t* px) {
     // There is no DMA and no second core. The firmware's two paths differ
     // only in how the bytes reach the wire, never in what they are.
     push_rect(x, y, w, h, px);
+}
+
+void Display::clear(Color color) {
+    std::fill_n(g_screen, kScreenW * kScreenH, color.rgb565);
 }
 
 void Display::set_backlight(uint8_t /*level*/) {}

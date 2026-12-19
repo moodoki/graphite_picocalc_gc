@@ -1,6 +1,5 @@
 #include "apps/split_screen.hpp"
 
-#include "gfx/font.hpp"
 #include "ui/chrome.hpp"
 #include "ui/screen_manager.hpp"
 #include "apps/graph_screen.hpp"
@@ -9,7 +8,7 @@
 namespace apps {
 
 void SplitScreen::on_activate() {
-    graph_screen().set_pane(0, kGraphH);
+    graph_screen().set_pane(kGraphY, kGraphH);
     table_screen().set_pane(kTableY, kTableH);
     // Reset transient pane state the same way a push would.
     graph_screen().on_activate();
@@ -74,9 +73,8 @@ bool SplitScreen::on_key(const platform::KeyEvent& ev) {
 
 void SplitScreen::render(gfx::Framebuffer& fb) {
     using namespace platform::colors;
-    const auto& font = gfx::main_font();
 
-    fb.set_pane_clip(0, 0, platform::kScreenW, kDividerY);
+    fb.set_pane_clip(0, kGraphY, platform::kScreenW, kDividerY);
     graph_screen().render(fb);
 
     fb.set_pane_clip(0, kTableY, platform::kScreenW, kTableY + kTableH);
@@ -90,20 +88,8 @@ void SplitScreen::render(gfx::Framebuffer& fb) {
     const int focus_y = graph_focused_ ? kDividerY : kTableY - 1;
     fb.draw_hline(0, focus_y, platform::kScreenW, kWhite);
 
-    // Softkey bar. The split has no status bar -- the graph pane starts at
-    // row 0 -- so a status notice (Alt+P's "Saved ...") is shown here
-    // instead, or the screenshot would be saved without a word.
-    const int sk = platform::kScreenH - 20;
-    fb.fill_rect(0, sk, platform::kScreenW, 20, ui::kBarBg);
-    bool notice_ok = true;
-    if (const char* notice = ui::current_notice(notice_ok)) {
-        font.draw_string(fb, 2, sk + 4, notice, notice_ok ? kGreen : kRed);
-    } else {
-        font.draw_string(fb, 2, sk + 4,
-                         graph_focused_ ? "[GRAPH] F4:TRC F5:PANE aF5/ESC:FULL"
-                                        : "[TABLE] F2:SETP F5:PANE aF5/ESC:FULL",
-                         kGrayLine);
-    }
+    ui::draw_hint_bar(fb, graph_focused_ ? "[GRAPH] F4:TRC F5:PANE aF5/ESC:FULL"
+                                         : "[TABLE] F2:SETP F5:PANE aF5/ESC:FULL");
 }
 
 SplitScreen& split_screen() {

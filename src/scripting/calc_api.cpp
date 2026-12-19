@@ -1009,11 +1009,18 @@ CalcStatus mat_read_row_impl(int row, int count, double* out, const char** err) 
     return kCalcOk;
 }
 
+struct ScratchGuard {
+    ScratchGuard() = default;
+    ~ScratchGuard() { g_mat_scratch.clear(); }
+    ScratchGuard(const ScratchGuard&) = delete;
+    ScratchGuard& operator=(const ScratchGuard&) = delete;
+    ScratchGuard(ScratchGuard&&) = delete;
+    ScratchGuard& operator=(ScratchGuard&&) = delete;
+};
+
 CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* cols,
                        const char** err) {
-    struct ScratchGuard {
-        ~ScratchGuard() { g_mat_scratch.clear(); }
-    } const scratch_guard;
+    const ScratchGuard scratch_guard;
     if (!g_mat_scratch.is_matrix()) {
         *err = "No matrix given";
         return kCalcFailed;
@@ -1071,9 +1078,7 @@ CalcStatus mat_op_impl(const char* op, int rhs, double* scalar, int* rows, int* 
 }
 
 CalcStatus mat_store_impl(int slot, const char** err) {
-    struct ScratchGuard {
-        ~ScratchGuard() { g_mat_scratch.clear(); }
-    } const scratch_guard;
+    const ScratchGuard scratch_guard;
     if (slot < 0 || slot >= math::MatrixStore::kCount) {
         *err = "Matrix slot must be A-J";
         return kCalcFailed;

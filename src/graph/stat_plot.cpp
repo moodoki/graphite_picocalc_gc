@@ -508,6 +508,16 @@ bool any_stat_plot_enabled() {
                        [](const StatPlotConfig& p) { return p.enabled; });
 }
 
+bool any_stat_plot_valid() {
+    const StatPlotConfig* plots = state().stat_plots;
+    for (int i = 0; i < kStatPlotSlots; ++i) {
+        if (plots[i].enabled && g_cache[i].valid) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void recompute_stat_plots(const Viewport& vp) {
     for (int i = 0; i < kStatPlotSlots; ++i) {
         recompute_slot(i, vp);

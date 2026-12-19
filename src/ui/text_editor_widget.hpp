@@ -67,6 +67,7 @@ public:
 
     bool dirty() const { return buf_.dirty(); }
     const char* path() const { return path_; }
+    const char* format_title(char* buf, std::size_t cap) const;
 
     // NUL-terminated buffer contents. 6B's RUN executes this rather than
     // re-reading the file it has just written: the text is already here,

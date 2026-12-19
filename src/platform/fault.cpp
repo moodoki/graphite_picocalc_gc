@@ -92,6 +92,8 @@ void fault_capture(const uint32_t* frame) {
 // Overrides the SDK's weak infinite-loop handler. Reads MSP because
 // nothing here ever runs on the process stack.
 __attribute__((naked)) void isr_hardfault() {
+    // Inline ARM assembly is required in a naked HardFault handler to pass MSP to fault_capture.
+    // NOLINTNEXTLINE(portability-no-assembler)
     __asm volatile(
         "mrs r0, msp\n"
         "bl fault_capture\n");

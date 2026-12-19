@@ -20,13 +20,16 @@ public:
     void on_deactivate() override;
     bool on_key(const platform::KeyEvent& ev) override;
     void render(gfx::Framebuffer& fb) override;
+    const char* status_title(char* /*buf*/, std::size_t /*cap*/) const override { return "SPLIT"; }
 
 private:
-    // Panes: graph rows [0, 138), divider [138, 142), table [142, 300).
-    static constexpr int kGraphH = 138;
-    static constexpr int kDividerY = 138;
-    static constexpr int kTableY = 142;
-    static constexpr int kTableH = 158;
+    // Status bar [0, 16), graph [16, 148), divider [148, 152), table [152, 300),
+    // bottom hint bar [300, 320).
+    static constexpr int kGraphY = 16;
+    static constexpr int kGraphH = 132;
+    static constexpr int kDividerY = 148;
+    static constexpr int kTableY = 152;
+    static constexpr int kTableH = 148;
 
     bool graph_focused_ = true;
 

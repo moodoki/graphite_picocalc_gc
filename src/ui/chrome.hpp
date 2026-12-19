@@ -44,10 +44,11 @@ void set_health_flags(bool sd_ok, bool psram_ok);
 // text is copied. Whoever sets it takes it down and repaints the band.
 void set_notice(const char* text, bool ok);
 
-// The notice set_notice() is showing, or nullptr. `ok` receives its colour.
-// For a screen with no status bar, so it can show the notice in a bar of its
-// own instead -- otherwise Alt+P on that screen saves a file and says nothing.
-const char* current_notice(bool& ok);
+// True while SD or PSRAM is down (D26).
+bool has_health_warning();
+
+// True while a short-lived status notice is active.
+bool has_notice();
 
 // Draw the bottom softkey bar. `labels` is 6 entries (F1..F6); a null or
 // empty entry leaves that slot blank.

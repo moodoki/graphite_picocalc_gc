@@ -1664,7 +1664,7 @@ struct Machine {
                 return push(k.im == 0.0 ? Value::real(k.re) : Value::complex(k));
             }
             case Op::kPushVar: {
-                auto& vars = engine().vars();
+                const auto& vars = engine().vars();
                 const int idx = in.a;
                 if (idx < 0 || idx >= Variables::kCount) {
                     return fail("Syntax error");

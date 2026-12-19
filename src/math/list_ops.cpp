@@ -79,7 +79,7 @@ void merge_runs(uint32_t src, uint32_t dst, int lo, int mid, int hi, bool asc) {
     RunReader b{src, mid, hi, g_in_b};
     int out_at = lo;
     int out_n = 0;
-    auto flush = [&]() {
+    const auto flush = [&] {
         if (out_n > 0) {
             psram_backend::write(dst + static_cast<uint32_t>(out_at) * sizeof(calc_t), g_out,
                                  static_cast<size_t>(out_n) * sizeof(calc_t));

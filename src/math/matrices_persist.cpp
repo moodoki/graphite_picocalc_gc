@@ -49,7 +49,7 @@ void path_for(int index, char* buf, size_t cap) {
 
 }  // namespace
 
-bool save_matrix_file(platform::Storage& storage, const Array& m, const char* path) {
+bool save_matrix_file(const platform::Storage& storage, const Array& m, const char* path) {
     if (!storage.mounted()) {
         return false;
     }
@@ -88,7 +88,7 @@ bool save_matrix_file(platform::Storage& storage, const Array& m, const char* pa
 // Mirrors lists_persist.cpp's load_list() contract: true if this
 // matrix is done (loaded, or intentionally left empty), false only
 // when it needs the PSRAM tier and PSRAM isn't up yet (D14).
-bool load_matrix_file(platform::Storage& storage, Array& m, const char* path) {
+bool load_matrix_file(const platform::Storage& storage, Array& m, const char* path) {
     if (!storage.mounted()) {
         return false;
     }
@@ -187,7 +187,7 @@ constexpr char kAnsPath[] = "/picocalc/matans.dat";
 bool g_ans_loaded = false;
 }  // namespace
 
-bool save_ans(platform::Storage& storage) {
+bool save_ans(const platform::Storage& storage) {
     if (mat_ans().size() == 0) {
         return true;  // Nothing computed yet — no file to write
     }
@@ -198,7 +198,7 @@ bool save_ans(platform::Storage& storage) {
     return save_matrix_file(storage, mat_ans(), kAnsPath);
 }
 
-bool load_ans(platform::Storage& storage) {
+bool load_ans(const platform::Storage& storage) {
     if (g_ans_loaded) {
         return true;  // Already restored, or a session result supersedes it
     }

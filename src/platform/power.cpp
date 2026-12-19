@@ -96,7 +96,7 @@ void tick() {
     g_last_write_ms = now;
 }
 
-bool save(Storage& storage) {
+bool save(const Storage& storage) {
     if (!storage.mounted()) {
         return false;
     }
@@ -108,7 +108,7 @@ bool save(Storage& storage) {
     return storage.write_file(kPath, reinterpret_cast<const uint8_t*>(&img), sizeof(img));
 }
 
-bool load(Storage& storage) {
+bool load(const Storage& storage) {
     if (!storage.mounted()) {
         return false;
     }

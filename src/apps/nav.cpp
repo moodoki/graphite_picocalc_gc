@@ -74,7 +74,7 @@ bool handle_global_fkeys(const platform::KeyEvent& ev) {
 }
 
 int cycle_list_ref(int ref, int dir) {
-    auto& nl = math::named_lists();
+    const auto& nl = math::named_lists();
     const int fixed = math::ListStore::kCount;
     const int total = fixed + nl.count();
     int pos = ref;

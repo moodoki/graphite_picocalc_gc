@@ -162,7 +162,6 @@ void WindowScreen::render(gfx::Framebuffer& fb) {
     // had grown that copy and every one of them silently dropped D26's
     // SD/PSRAM health indicators (#62) -- so a failing card was invisible
     // on exactly the screens a user might be sitting on.
-    ui::draw_status_bar(fb, "WINDOW SETTINGS");
 
     FieldRef refs[kMaxFields];
     const int count = fields(refs);

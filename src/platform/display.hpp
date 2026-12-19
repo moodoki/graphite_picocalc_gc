@@ -54,6 +54,9 @@ public:
     // but overlaps conversion with SPI transfer.
     void push_rect_dma(int x, int y, int w, int h, const uint16_t* px);
 
+    // Fill the entire panel with a solid color (reuses the staging buffer).
+    void clear(Color color);
+
     // LCD backlight via the STM32 south bridge (I2C reg 0x05), 0-255.
     // Requires Keyboard/I2C bus to be initialized first.
     void set_backlight(uint8_t level);

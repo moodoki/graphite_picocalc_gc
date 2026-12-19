@@ -75,7 +75,7 @@ bool poly_coeffs(const Expr* f, char var, double* coeffs, int maxdeg, int* degre
     }
     *degree = 0;
 
-    auto accumulate = [&](const Expr* t) -> bool {
+    const auto accumulate = [&](const Expr* t) -> bool {
         double c = 0.0;
         int p = 0;
         if (!monomial(t, var, maxdeg, &c, &p)) {

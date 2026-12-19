@@ -17,7 +17,7 @@ namespace math {
 // is done (loaded, missing, or corrupt/truncated — corrupt/truncated files
 // clear `lst` instead of keeping partial data), and false only when the list
 // needs PSRAM before PSRAM is initialized (D14) or resize fails.
-bool save_pcl2_list(platform::Storage& storage, const char* path, const Array& lst);
-bool load_pcl2_list(platform::Storage& storage, const char* path, Array& lst);
+bool save_pcl2_list(const platform::Storage& storage, const char* path, const Array& lst);
+bool load_pcl2_list(const platform::Storage& storage, const char* path, Array& lst);
 
 }  // namespace math

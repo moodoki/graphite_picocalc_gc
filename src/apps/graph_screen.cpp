@@ -480,7 +480,7 @@ void GraphScreen::recompute_polar(const graph::Viewport& vp) {
 }
 
 void GraphScreen::recompute_seq(const graph::Viewport& vp) {
-    auto& st = graph::state();
+    const auto& st = graph::state();
     auto& eng = math::engine();
 
     // The sweep writes the shared N variable; preserve the user's value.
@@ -576,7 +576,7 @@ void GraphScreen::zoom_fit() {
         ylo = y < ylo ? y : ylo;
         yhi = y > yhi ? y : yhi;
     };
-    auto sweep = [&](graph::PointSource& src) {
+    const auto sweep = [&](graph::PointSource& src) {
         src.begin(vp);
         double x = 0.0;
         double y = 0.0;
@@ -838,7 +838,7 @@ void GraphScreen::draw_shades(gfx::Framebuffer& fb) const {
     }
     const auto& st = graph::state();
     const int bottom = top_ + height_ - 1;
-    auto col_fill = [&](int px, int a, int b, platform::Color c) {
+    const auto col_fill = [&](int px, int a, int b, platform::Color c) {
         const int y0 = a < top_ ? top_ : a;
         const int y1 = b > bottom ? bottom : b;
         if (y1 >= y0) {
@@ -1535,9 +1535,11 @@ void GraphScreen::render(gfx::Framebuffer& fb) {
             any = y_functions().any_enabled();
             break;
     }
-    if (!any) {
-        const char* hint = param_style() ? "No curves. Press F1 for the editor."
-                                         : "No functions. Press F1 for Y=.";
+    if (!any && !graph::any_stat_plot_valid()) {
+        const char* hint = graph::any_stat_plot_enabled()
+                               ? "Stat plot has no data."
+                               : (param_style() ? "No curves. Press F1 for the editor."
+                                                : "No functions. Press F1 for Y=.");
         // Centred and on a cleared strip. It used to be drawn at a
         // hardcoded x=40 straight onto the plot, so the gridlines and the
         // axis end labels printed through the glyphs -- the x-axis "0"
@@ -1554,22 +1556,21 @@ void GraphScreen::render(gfx::Framebuffer& fb) {
 
     fb.set_pane_clip(pane_x0, pane_y0, pane_x1, pane_y1);
 
-    // Chrome only in the full-screen layout — inside a split pane the
-    // top rows are plot area and the split draws its own bar.
-    if (top_ >= ui::kStatusBarH) {
-        const char* title = "GRAPH FUNC";
-        if (mode() == graph::Mode::kParametric) {
-            title = "GRAPH PARAM";
-        } else if (mode() == graph::Mode::kPolar) {
-            title = "GRAPH POLAR";
-        } else if (mode() == graph::Mode::kSeq) {
-            title = graph::state().seq_style == 1 ? "GRAPH SEQ WEB" : "GRAPH SEQ";
-        }
-        ui::draw_status_bar(fb, title);
-    }
-
     const char* const keys[6] = {mode_editor_label(), "WIN", "MODE", "TRC", "TBL", "CALC"};
     ui::draw_softkeys(fb, keys);
+}
+
+const char* GraphScreen::status_title(char* /*buf*/, std::size_t /*cap*/) const {
+    if (mode() == graph::Mode::kParametric) {
+        return "GRAPH PARAM";
+    }
+    if (mode() == graph::Mode::kPolar) {
+        return "GRAPH POLAR";
+    }
+    if (mode() == graph::Mode::kSeq) {
+        return graph::state().seq_style == 1 ? "GRAPH SEQ WEB" : "GRAPH SEQ";
+    }
+    return "GRAPH FUNC";
 }
 
 GraphScreen& graph_screen() {

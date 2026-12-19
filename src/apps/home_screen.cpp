@@ -241,7 +241,7 @@ void HomeScreen::draw_result_window(gfx::Framebuffer& fb, int y, const gfx::Font
 }
 
 void HomeScreen::persist_history_line(const char* expr, const char* result, ResultKind kind) {
-    auto& fs = platform::storage();
+    const auto& fs = platform::storage();
     if (!fs.mounted()) {
         return;
     }
@@ -265,7 +265,7 @@ void HomeScreen::persist_history_line(const char* expr, const char* result, Resu
 }
 
 void HomeScreen::compact_history() {
-    auto& fs = platform::storage();
+    const auto& fs = platform::storage();
     if (!fs.mounted()) {
         return;
     }
@@ -304,7 +304,7 @@ void HomeScreen::load_variables() {
 }
 
 void HomeScreen::load_state() {
-    auto& fs = platform::storage();
+    const auto& fs = platform::storage();
     if (!fs.mounted()) {
         return;
     }
@@ -749,7 +749,7 @@ bool HomeScreen::handle_command(const char* cmd) {
         hist_nav_ = -1;
         result_full_[0] = 0;
         result_scroll_ = 0;
-        auto& fs = platform::storage();
+        const auto& fs = platform::storage();
         if (fs.mounted()) {
             fs.delete_file(kHistoryPath);
         }
@@ -848,14 +848,16 @@ bool HomeScreen::handle_command(const char* cmd) {
         g_py_line[0] = 0;
         scripting::python().set_output_callback(&capture_py_line);
         const bool ok = scripting::python().exec(src);
+        const bool interrupted = scripting::python().last_run_interrupted();
         scripting::python().set_output_callback(nullptr);
         // Trailing newline from print() is noise in a one-line result.
         while (g_py_line_len > 0 &&
                (g_py_line[g_py_line_len - 1] == '\n' || g_py_line[g_py_line_len - 1] == '\r')) {
             g_py_line[--g_py_line_len] = 0;
         }
-        push_entry(cmd, g_py_line_len > 0 ? g_py_line : (ok ? "ok" : "error"),
-                   ok ? ResultKind::kPlain : ResultKind::kError);
+        push_entry(
+            cmd, g_py_line_len > 0 ? g_py_line : (interrupted ? "stopped" : (ok ? "ok" : "error")),
+            ok ? ResultKind::kPlain : ResultKind::kError);
         // A script that drew (6B.8) has scribbled straight onto the panel,
         // and this screen tracks dirty bands — submit_input's own
         // invalidate() covers rows 0..kSoftkeyY, so the softkey bar below it
@@ -873,7 +875,7 @@ bool HomeScreen::handle_command(const char* cmd) {
         // for the same reason ProgramScreen defers it: the binding ran inside
         // the VM inside this on_key, and pushing a screen from there would
         // nest screen management inside itself.
-        if (ok && calc_api_take_show_graph() != 0) {
+        if (ok && !interrupted && calc_api_take_show_graph() != 0) {
             ui::screen_manager().push(&graph_screen());
         }
         return true;
@@ -1030,7 +1032,6 @@ void HomeScreen::render(gfx::Framebuffer& fb) {
 
     fb.clear(kBlack);
 
-    ui::draw_status_bar(fb, "HOME");
 
     // History: newest at the bottom. Expressions render as 2D typeset
     // math (task 3.6); numeric/error results stay as plain text, while CAS

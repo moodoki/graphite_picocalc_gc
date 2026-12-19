@@ -151,11 +151,11 @@ bool asleep() {
     return false;
 }
 
-bool save(Storage& /*storage*/) {
+bool save(const Storage& /*storage*/) {
     return false;
 }
 
-bool load(Storage& /*storage*/) {
+bool load(const Storage& /*storage*/) {
     return false;
 }
 

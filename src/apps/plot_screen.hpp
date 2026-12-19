@@ -15,6 +15,9 @@ class PlotScreen : public ui::Screen {
 public:
     bool on_key(const platform::KeyEvent& ev) override;
     void render(gfx::Framebuffer& fb) override;
+    const char* status_title(char* /*buf*/, std::size_t /*cap*/) const override {
+        return "STAT PLOTS";
+    }
     void on_activate() override;
 
 private:
