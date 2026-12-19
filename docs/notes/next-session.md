@@ -1,6 +1,67 @@
 # Start here — next session
 
-**Last session:** 2026-12-18 — research only, no code: MicroPython UART
+**Last session:** 2026-12-19/20 — code review (`docs/codereview_2026-12-19.md`),
+`v0.5.2` release (PR #91, #88), ~32.9 KB Pico 1 SRAM reclaim (PR #92, #89),
+consolidation & cleanup (PR #93, #90), Phase 6.5 re-evaluated to an
+on-demand Tier A / Tier B backlog (PR #68), bug & hygiene sweep (PR #94,
+closes #54, #71, #77, #81; #72 left open), and Smith Chart feature request
+filed as [#95](https://github.com/moodoki/graphite_picocalc_gc/issues/95).
+
+> ## Where things stand
+>
+> | Thing | State | Waiting on |
+> |---|---|---|
+> | `main` | `6440eda` (post-`v0.5.2`; PRs #91–#94 and #68 merged; CI green) | Nothing |
+> | Pico 1 H | Flashed with `f79e69b` (PR #94 tip; clean heartbeat) | Optional 5 s keypad check of `Alt+M` chrome peek on `diag` |
+> | Memory / stack | Pico 1 `214,304 / 262,144 B` (**46 KB free**, `medmed_fit` 808 B); Pico 2 `466,304 / 524,288 B` (**56 KB free**, `migrate_legacy_files` 780 B) | Nothing |
+> | Phase 6.5 | Downgraded to on-demand Tier A / Tier B backlog (`docs/phases/phase6.5-spec.md` §2.1) | **Next session starts Tier A** |
+> | Backlog | #54, #71, #77, #81, #88–#90 closed; #72 open (minor power-on snow quirk); [#86](https://github.com/moodoki/graphite_picocalc_gc/issues/86) (UART) and [#95](https://github.com/moodoki/graphite_picocalc_gc/issues/95) (Smith Chart) open | — |
+> | Pico 2 | **Out of service**, not reflowed | Deliberately parked: build-only until reflowed (`next-bench-session.md`) |
+>
+> ## Do next
+>
+> 1. **Phase 6.5 Tier A** (`docs/phases/phase6.5-spec.md` §2.1, ~35–45 h
+>    total, take in focused PRs):
+>    - *Immediate safety/UX fixes:* **6.5.7.1** (editor `F3`/`F4`
+>      unsaved-buffer confirm), **6.5.8.1–.2** (`Viewport` `1e300` UB +
+>      WINDOW bounds), **6.5.5.4** (`convert()` 672 B stack gate in
+>      `calc.eval`), **6.5.7.3–.4** (256-line load truncation +
+>      `named_lists_persist.cpp:81` `"%.*s"`).
+>    - **6.5.0.1–.3, .5** — CI size/stack/lint/UBSan gates (`6.5.0.3`
+>      unblocked now that #71 is closed).
+>    - **6.5.2** — D53 chunked-PSRAM sweep on Pico 1 (`ComputeLease` is
+>      already in place).
+>    - **6.5.3** — Pico 1 strip-render clip gates & `TextEditorWidget` dirty
+>      bands.
+> 2. Optional 5-second Pico 1 H check: press `Alt+M` on `diag` (`f79e69b`
+>    already flashed) to confirm the 3-second temporary chrome peek.
+> 3. Other unblocked threads when desired: Phase 6.4 close (`6.4.5` SDL +
+>    `6.4.9`), [#86](https://github.com/moodoki/graphite_picocalc_gc/issues/86)
+>    MicroPython UART (check which header pins are exposed first),
+>    [#95](https://github.com/moodoki/graphite_picocalc_gc/issues/95) Smith
+>    Chart app, Pico 2 reflow (`next-bench-session.md`).
+>
+> **Releasing:** bump `CMakeLists.txt` `VERSION`, the README download link and
+> the ROADMAP current-release line together, plus the homepage badge.
+> `scripts/check-release-version.py` (in CI's release gate) fails if any of the
+> four disagree. Minor versions have marked phase closures, patch versions
+> the releases between. Add a "Tested on" section to the release notes: the
+> homepage promises it.
+>
+> **Upgrading the compiler is one commit:** bump `scripts/arm-toolchain.env`
+> (version + Arm's published Linux x86_64 sha256) together with the local
+> install, after the new build has run on hardware. `build-all.sh` warns when
+> they disagree.
+>
+> **If the Pico 1 ever wedges at boot, do not reflash it.** Note the panel
+> (D101 banner: stage + streak) and which USB device appears, if any.
+>
+> #78 (board-specific notes to a separate repo) is still undecided; do not
+> start it. The forum thread was read up to post 16.
+
+---
+
+**Previous session:** 2026-12-18 — research only, no code: MicroPython UART
 (both ports, Flipper Zero first) scoped and filed as
 [#86](https://github.com/moodoki/graphite_picocalc_gc/issues/86). Before that,
 2026-12-17 — **v0.5.1 released**: boot-wedge soak closed
