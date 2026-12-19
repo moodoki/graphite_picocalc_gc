@@ -185,7 +185,8 @@ static void script_reader_close(void* data) {
 // source name and backs the reader. Callers pass a pointer into the
 // permanent SdAppManifest table (§4.5), not a stack buffer.
 int picocalc_mp_exec_file(const char* path) {
-    if (path == NULL || calc_api_file_exists(path) == 0) {
+    int exists = 0;
+    if (path == NULL || calc_api_file_exists(path, &exists, NULL) != kCalcOk || exists == 0) {
         return -1;
     }
     g_script_reader.path = path;

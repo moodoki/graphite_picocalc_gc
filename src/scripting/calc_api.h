@@ -335,7 +335,7 @@ CalcStatus calc_api_file_read(const char* path, long offset, char* buf, int len,
                               const char** err);
 CalcStatus calc_api_file_write(const char* path, const char* buf, int len, int append,
                                const char** err);
-int calc_api_file_exists(const char* path);
+CalcStatus calc_api_file_exists(const char* path, int* exists, const char** err);
 
 // One window of a directory listing (issue #53). The glue walks a whole
 // directory by calling this with a rising `skip` and building Python

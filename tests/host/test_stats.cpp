@@ -384,6 +384,14 @@ void test_medmed_reg() {
     yo[4] = 500;
     const auto ro = fit(x, yo, 9, RegressionType::kMedianMedian);
     check_near(ro.coeffs[0], 1.5, "medmed outlier slope");
+
+    // Negative/zero/positive x values spanning ties exercise nextafter_dir().
+    const double xn[] = {-3, -2, -1, 0, 0, 0, 1, 2, 3};
+    const double yn[] = {-6, -4, -2, 0, 1, -1, 2, 4, 6};
+    const auto rn = fit(xn, yn, 9, RegressionType::kMedianMedian);
+    check(rn.ok, "medmed zero/negative/tie ok");
+    check_near(rn.coeffs[0], 2.0, "medmed zero/negative/tie slope");
+    check_near(rn.coeffs[1], 0.0, "medmed zero/negative/tie intercept");
 }
 
 void test_format_model() {
