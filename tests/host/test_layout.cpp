@@ -358,6 +358,13 @@ int main() {
         deep[w++] = '2';
         deep[w] = 0;
         expect(build(deep) != nullptr, "deep '^' tower returns a tree");
+
+        // Regression: pool exhaustion inside sqrt(...) or 2*sqrt(...) must
+        // never dereference nullptr.
+        std::strcpy(deep, "sqrt(1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1)");
+        expect(build(deep) != nullptr, "wide sqrt(...) returns a tree without crashing");
+        std::strcpy(deep, "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+2*sqrt(1+1+1+1+1+1+1+1)");
+        expect(build(deep) != nullptr, "wide expr ending in 2*sqrt(...) returns a tree");
     }
 
     // Robustness: empty string
