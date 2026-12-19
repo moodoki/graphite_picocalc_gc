@@ -71,6 +71,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/math/scratch.cpp
     ${GRAPHITE_ROOT}/src/math/array.cpp
     ${GRAPHITE_ROOT}/src/math/lists.cpp
+    ${GRAPHITE_ROOT}/src/math/list_io.cpp
     ${GRAPHITE_ROOT}/src/math/lists_persist.cpp
     ${GRAPHITE_ROOT}/src/math/named_lists.cpp
     ${GRAPHITE_ROOT}/src/math/named_lists_persist.cpp
