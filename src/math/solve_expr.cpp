@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "math/arg_split.hpp"
 #include "math/engine.hpp"
 #include "math/numeric_solve.hpp"
 
@@ -32,31 +33,6 @@ bool trim_into(const char* s, char* buf, size_t cap) {
     std::memcpy(buf, s, len);
     buf[len] = 0;
     return true;
-}
-
-// Split on top-level commas (paren/brace depth 0), like list_expr's
-// split_args. Returns the count, or -1 on overflow.
-int split_args(const char* s, size_t n, const char** starts, size_t* lens, int max_args) {
-    int count = 0;
-    int depth = 0;
-    size_t arg_start = 0;
-    for (size_t i = 0; i <= n; ++i) {
-        const char c = i < n ? s[i] : ',';
-        if (c == '(' || c == '{') {
-            ++depth;
-        } else if (c == ')' || c == '}') {
-            --depth;
-        } else if (c == ',' && depth == 0) {
-            if (count == max_args) {
-                return -1;
-            }
-            starts[count] = s + arg_start;
-            lens[count] = i - arg_start;
-            ++count;
-            arg_start = i + 1;
-        }
-    }
-    return count;
 }
 
 // The split-out arguments of one solve() call. In bss, not on the stack: at

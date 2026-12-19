@@ -82,6 +82,7 @@ set(GRAPHITE_PORTABLE_SOURCES
     ${GRAPHITE_ROOT}/src/math/matrix.cpp
     ${GRAPHITE_ROOT}/src/math/matrices_persist.cpp
     ${GRAPHITE_ROOT}/src/math/numeric_solve.cpp
+    ${GRAPHITE_ROOT}/src/math/arg_split.cpp
     ${GRAPHITE_ROOT}/src/math/solve_expr.cpp
     ${GRAPHITE_ROOT}/src/math/complex.cpp
     ${GRAPHITE_ROOT}/src/math/unified_compile.cpp

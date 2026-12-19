@@ -108,7 +108,7 @@ echo "== Compiling + linking test_solve =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra -DTE_POW_FROM_RIGHT \
     -Isrc -Idrivers/tinyexpr \
     tests/host/test_solve.cpp \
-    src/math/numeric_solve.cpp src/math/solve_expr.cpp \
+    src/math/arg_split.cpp src/math/numeric_solve.cpp src/math/solve_expr.cpp \
     src/math/engine.cpp src/math/functions.cpp src/math/format.cpp \
     src/math/complex.cpp \
     src/math/catalog.cpp src/math/dist.cpp \
@@ -121,7 +121,7 @@ echo "== Compiling + linking test_analysis =="
     tests/host/test_analysis.cpp \
     src/graph/analysis.cpp src/graph/analysis_cursor.cpp \
     src/graph/graph_mode.cpp \
-    src/math/numeric_solve.cpp \
+    src/math/arg_split.cpp src/math/numeric_solve.cpp \
     src/math/engine.cpp src/math/functions.cpp src/math/format.cpp \
     src/math/complex.cpp \
     src/math/catalog.cpp src/math/dist.cpp \
@@ -165,7 +165,7 @@ echo "== Compiling + linking test_units =="
 "$CXX" -std=c++17 -O1 -Wall -Wextra -DTE_POW_FROM_RIGHT \
     -Isrc -Idrivers/tinyexpr \
     tests/host/test_units.cpp \
-    src/math/units.cpp \
+    src/math/arg_split.cpp src/math/units.cpp \
     src/math/engine.cpp src/math/functions.cpp src/math/format.cpp \
     src/math/complex.cpp \
     src/math/catalog.cpp src/math/dist.cpp \
@@ -232,7 +232,7 @@ echo "== Compiling + linking test_calc_api =="
     src/graph/analysis.cpp src/graph/graph_state.cpp src/graph/viewport.cpp \
     src/graph/graph_mode.cpp src/math/numeric_solve.cpp \
     src/math/unified_compile.cpp src/math/unified_vm.cpp src/math/unified_home.cpp \
-    src/math/solve_expr.cpp src/math/units.cpp \
+    src/math/arg_split.cpp src/math/solve_expr.cpp src/math/units.cpp \
     src/math/cas/expr.cpp src/math/cas/parser.cpp src/math/cas/serialize.cpp \
     src/math/cas/simplify.cpp src/math/cas/derivative.cpp src/math/cas/expand.cpp \
     src/math/cas/poly.cpp src/math/cas/solve.cpp src/math/cas/factor.cpp \
@@ -272,7 +272,7 @@ echo "== Compiling + linking test_cas =="
     src/math/cas/simplify.cpp src/math/cas/derivative.cpp src/math/cas/expand.cpp \
     src/math/cas/poly.cpp src/math/cas/solve.cpp src/math/cas/factor.cpp \
     src/math/cas/integrate.cpp src/math/cas/cas_eval.cpp src/math/cas/exact.cpp \
-    src/math/numeric_solve.cpp \
+    src/math/arg_split.cpp src/math/numeric_solve.cpp \
     src/math/engine.cpp src/math/functions.cpp src/math/format.cpp \
     src/math/frac.cpp src/math/catalog.cpp src/math/dist.cpp src/math/complex.cpp \
     src/math/scratch.cpp \
