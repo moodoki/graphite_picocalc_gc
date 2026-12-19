@@ -9,7 +9,7 @@ namespace {
 // Classify a single (expanded) term as coeff * var^power. Returns false if the
 // term is not a numeric-coefficient monomial in var (e.g. contains another
 // variable or a function of var).
-bool monomial(const Expr* t, char var, double* coeff, int* power) {
+bool monomial(const Expr* t, char var, int maxdeg, double* coeff, int* power) {
     switch (t->type) {
         case ExprType::kNum:
             *coeff = t->num_val;
@@ -29,7 +29,7 @@ bool monomial(const Expr* t, char var, double* coeff, int* power) {
                 return false;
             }
             const double p = exp->num_val;
-            if (p < 0.0 || std::floor(p) != p) {
+            if (p < 0.0 || p > static_cast<double>(maxdeg) || std::floor(p) != p) {
                 return false;
             }
             *coeff = 1.0;
@@ -47,10 +47,13 @@ bool monomial(const Expr* t, char var, double* coeff, int* power) {
                 } else if (f->is_pow() && f->child->is_var() && f->child->var_name == var &&
                            f->child->next->is_num()) {
                     const double p = f->child->next->num_val;
-                    if (p < 0.0 || std::floor(p) != p) {
+                    if (p < 0.0 || p > static_cast<double>(maxdeg) || std::floor(p) != p) {
                         return false;
                     }
                     pw += static_cast<int>(p);
+                    if (pw > maxdeg) {
+                        return false;
+                    }
                 } else {
                     return false;
                 }
@@ -75,10 +78,10 @@ bool poly_coeffs(const Expr* f, char var, double* coeffs, int maxdeg, int* degre
     auto accumulate = [&](const Expr* t) -> bool {
         double c = 0.0;
         int p = 0;
-        if (!monomial(t, var, &c, &p)) {
+        if (!monomial(t, var, maxdeg, &c, &p)) {
             return false;
         }
-        if (p > maxdeg) {
+        if (p < 0 || p > maxdeg) {
             return false;
         }
         coeffs[p] += c;

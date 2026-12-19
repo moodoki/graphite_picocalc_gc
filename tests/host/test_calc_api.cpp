@@ -15,6 +15,7 @@
 
 #include "config.hpp"
 #include "graph/graph_state.hpp"
+#include "math/array.hpp"
 #include "math/engine.hpp"
 #include "math/types.hpp"
 #include "scripting/calc_api.h"
@@ -646,12 +647,18 @@ void test_graph_analysis_is_stack_guarded() {
 
 int g_list_saves = 0;
 int g_matrix_saves = 0;
+int g_var_saves = 0;
+int g_mat_ans_saves = 0;
 void count_data_persist(CalcPersistTarget what, int index) {
     (void)index;
     if (what == kCalcPersistList) {
         ++g_list_saves;
     } else if (what == kCalcPersistMatrix) {
         ++g_matrix_saves;
+    } else if (what == kCalcPersistVars) {
+        ++g_var_saves;
+    } else if (what == kCalcPersistMatAns) {
+        ++g_mat_ans_saves;
     }
 }
 
@@ -1268,6 +1275,56 @@ void test_capture_esc() {
     calc_api_set_capture_esc_hook(nullptr);
 }
 
+void test_eval_persists_commit_and_frees_mat_scratch() {
+    calc_api_set_persist_hook(&count_data_persist);
+    calc_api_begin_run();
+    g_var_saves = 0;
+    g_list_saves = 0;
+    g_matrix_saves = 0;
+    g_mat_ans_saves = 0;
+
+    const EvalOut v = eval("42->a");
+    check(v.status == kCalcOk, "eval 42->a succeeds");
+    check(g_var_saves == 1, "eval 42->a persists vars");
+
+    const EvalOut l = eval("{1,2,3}->l1");
+    check(l.status == kCalcOk, "eval {1,2,3}->l1 succeeds");
+    check(g_list_saves == 0, "eval list store defers list save");
+
+    const EvalOut m = eval("identity(2)->[A]");
+    check(m.status == kCalcOk, "eval matrix store succeeds");
+    check(g_matrix_saves == 0, "eval matrix store defers matrix save");
+
+    calc_api_flush_run();
+    check(g_list_saves == 1, "flush saves l1 from eval");
+    check(g_matrix_saves == 1, "flush saves [A] from eval");
+    check(g_mat_ans_saves == 1, "flush saves MatAns from eval");
+
+    // Verify g_mat_scratch does not leak an ArrayStore slab across matrix ops.
+    const int baseline_slabs = math::array_store().slabs_live();
+    const char* err = nullptr;
+    check(calc_api_mat_begin(2, 2, &err) == kCalcOk, "mat_begin ok");
+    const double r0[] = {1, 2};
+    const double r1[] = {3, 4};
+    check(calc_api_mat_write_row(0, 2, r0, &err) == kCalcOk, "mat_write_row 0 ok");
+    check(calc_api_mat_write_row(1, 2, r1, &err) == kCalcOk, "mat_write_row 1 ok");
+    double scalar = 0;
+    int rows = 0;
+    int cols = 0;
+    check(calc_api_mat_op("det", 0, &scalar, &rows, &cols, &err) == kCalcOk, "mat_op det ok");
+    check(math::array_store().slabs_live() == baseline_slabs,
+          "mat_op det frees g_mat_scratch slab");
+
+    check(calc_api_mat_begin(2, 2, &err) == kCalcOk, "mat_begin 2 ok");
+    check(calc_api_mat_write_row(0, 2, r0, &err) == kCalcOk, "mat_write_row 2.0 ok");
+    check(calc_api_mat_write_row(1, 2, r1, &err) == kCalcOk, "mat_write_row 2.1 ok");
+    check(calc_api_mat_store(0, &err) == kCalcOk, "mat_store ok");
+    check(math::array_store().slabs_live() == baseline_slabs,
+          "mat_store frees g_mat_scratch slab");
+
+    calc_api_set_persist_hook(nullptr);
+}
+
 }  // namespace
 
 int main() {
@@ -1279,6 +1336,7 @@ int main() {
     test_eval_reaches_the_solve_stage();
     test_eval_reaches_the_convert_stage();
     test_eval_solve_set_renders_like_the_home_screen();
+    test_eval_persists_commit_and_frees_mat_scratch();
 
     test_store_and_recall();
     test_store_complex_round_trip();

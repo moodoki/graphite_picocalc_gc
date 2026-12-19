@@ -230,6 +230,35 @@ void test_intervals() {
     check(!ci_mean_t_summary(0, 1, 1, 0.9).ok, "n=1 errors");
 }
 
+void test_reject_complex_and_nonfinite() {
+    math::Array c;
+    check(c.set_dtype(math::Dtype::kComplex) && c.resize(4), "complex array allocated");
+    for (int i = 0; i < 4; ++i) {
+        c.cset(i, {static_cast<math::calc_t>(i + 1), 1.0});
+    }
+    math::Array real_ok;
+    const double kReal[] = {1, 2, 3, 4};
+    fill(real_ok, kReal, 4);
+
+    check(!t_test_1samp(c, 0, Alt::kNotEqual).ok, "t_test_1samp rejects complex list");
+    check(!t_test_2samp(c, real_ok, false, Alt::kNotEqual).ok, "t_test_2samp rejects complex list");
+    check(!t_test_paired(c, real_ok, Alt::kNotEqual).ok, "t_test_paired rejects complex list");
+    check(!chisq_gof(c, real_ok).ok, "chisq_gof rejects complex list");
+    const math::Array* cols[] = {&c, &real_ok};
+    check(!chisq_test_2way(cols, 2).ok, "chisq_test_2way rejects complex list");
+    check(!anova_oneway(cols, 2).ok, "anova_oneway rejects complex list");
+    check(!linreg_test(c, real_ok, Alt::kNotEqual).ok, "linreg_test rejects complex list");
+    check(!ci_mean_t(c, 0.95).ok, "ci_mean_t rejects complex list");
+    check(!ci_diff_means(c, real_ok, 0.95, false).ok, "ci_diff_means rejects complex list");
+
+    math::Array with_nan;
+    const double kNan[] = {1.0, std::numeric_limits<double>::quiet_NaN(), 3.0, 4.0};
+    fill(with_nan, kNan, 4);
+    check(!t_test_1samp(with_nan, 0, Alt::kNotEqual).ok, "t_test_1samp rejects NaN");
+    check(!chisq_gof(with_nan, real_ok).ok, "chisq_gof rejects NaN");
+    check(!linreg_test(with_nan, real_ok, Alt::kNotEqual).ok, "linreg_test rejects NaN");
+}
+
 }  // namespace
 
 int main() {
@@ -238,6 +267,7 @@ int main() {
     test_prop_tests();
     test_chisq_anova_linreg();
     test_intervals();
+    test_reject_complex_and_nonfinite();
 
     std::printf("test_infer: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

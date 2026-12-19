@@ -784,6 +784,28 @@ void test_home_eval() {
     check(evaluate_home("solve(cos(x) - x, x, 0.5)", true).kind == HomeKind::kNone,
           "home: solve with guess -> none (numeric)");
 
+    // Regression: huge exponent must not wrap negative in poly_coeffs().
+    check(evaluate_home("solve(x^3000000000, x)", true).kind == HomeKind::kError,
+          "home: solve(x^3000000000) fails cleanly");
+    check(evaluate_home("factor(x^3000000000, x)", true).kind == HomeKind::kExpr,
+          "home: factor(x^3000000000) returns unfactored expr without crashing");
+
+    // Regression: chained right-associative '^' must hit kMaxDepth.
+    {
+        char tower[128];
+        std::size_t w = 0;
+        for (int i = 0; i < 20; ++i) {
+            tower[w++] = 'x';
+            tower[w++] = '^';
+        }
+        tower[w++] = 'x';
+        tower[w] = 0;
+        const char* err = nullptr;
+        check(parse_expr(tower, &err) == nullptr && err != nullptr &&
+                  std::strcmp(err, "too deeply nested") == 0,
+              "parser: 20-deep x^x^... hits depth cap");
+    }
+
     // Malformed calls report an error, they don't fall through or crash.
     check(evaluate_home("diff()", true).kind == HomeKind::kError, "home: diff() -> error");
 }

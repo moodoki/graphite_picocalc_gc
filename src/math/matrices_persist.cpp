@@ -104,6 +104,7 @@ bool load_matrix_file(platform::Storage& storage, Array& m, const char* path) {
     const int n = static_cast<int>(h.rows) * static_cast<int>(h.cols);
     const bool complex = h.dtype == static_cast<uint8_t>(Dtype::kComplex);
     if ((h.dtype != static_cast<uint8_t>(Dtype::kDouble) && !complex) ||
+        h.rows > matops::kMaxRowElems || h.cols > matops::kMaxRowElems ||
         n > (complex ? Array::kMaxComplexElements : Array::kMaxElements)) {
         return true;  // Unknown dtype / bad shape: treat as corrupt
     }

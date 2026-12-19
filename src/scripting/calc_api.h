@@ -71,10 +71,13 @@ typedef enum CalcKind {
 // a time on purpose (the 2026-07-22 perf fix that split lists.dat into six
 // files).
 typedef enum CalcPersistTarget {
-    kCalcPersistVars = 0,  // A-Z / theta / Ans, index -1
-    kCalcPersistGraph,     // Y1-Y7, the window, the mode row, index -1
-    kCalcPersistList,      // l1-l6, index 0-5
-    kCalcPersistMatrix,    // [A]-[J], index 0-9
+    kCalcPersistVars = 0,    // A-Z / theta / Ans, index -1
+    kCalcPersistGraph,       // Y1-Y7, the window, the mode row, index -1
+    kCalcPersistList,        // l1-l6, index 0-5
+    kCalcPersistMatrix,      // [A]-[J], index 0-9
+    kCalcPersistMatAns,      // MatAns, index -1
+    kCalcPersistNamedList,   // named list slot, index 0..NamedLists::kMax-1
+    kCalcPersistNamedIndex,  // named list directory index, index -1
 } CalcPersistTarget;
 
 // Called after a binding writes persistent calculator state. It is a hook

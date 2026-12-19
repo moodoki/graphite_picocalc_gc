@@ -189,8 +189,14 @@ struct Parser {
             return nullptr;
         }
         if (peek() == '^') {
+            if (depth >= kMaxDepth) {
+                fail("too deeply nested");
+                return nullptr;
+            }
             ++p;
+            ++depth;
             Expr* exp = parse_unary();  // right-associative; allows x^-1, x^2^3
+            --depth;
             if (exp == nullptr) {
                 return nullptr;
             }

@@ -23,8 +23,8 @@ void request_exit();
 namespace apps {
 
 namespace {
-constexpr int kTopY = 40;
-constexpr int kRowH = 36;
+constexpr int kTopY = 30;
+constexpr int kRowH = 34;
 
 // Row indices
 constexpr int kRowAngle = 0;
