@@ -138,8 +138,8 @@ calc_t t_pdf(calc_t x, calc_t df) {
         return nan_result();
     }
     const calc_t a = (df + 1) / 2;
-    const calc_t ln = lgam(a) - lgam(df / 2) - 0.5 * std::log(df * kPi) -
-                      a * std::log1p(x * x / df);
+    const calc_t ln =
+        lgam(a) - lgam(df / 2) - 0.5 * std::log(df * kPi) - a * std::log1p(x * x / df);
     return std::exp(ln);
 }
 
@@ -254,8 +254,8 @@ calc_t binomial_pmf(calc_t k, calc_t n, calc_t p) {
     if (p == 1) {
         return ki == ni ? 1 : 0;
     }
-    const calc_t ln = lgam(ni + 1) - lgam(ki + 1) - lgam(ni - ki + 1) +
-                      ki * std::log(p) + (ni - ki) * std::log1p(-p);
+    const calc_t ln = lgam(ni + 1) - lgam(ki + 1) - lgam(ni - ki + 1) + ki * std::log(p) +
+                      (ni - ki) * std::log1p(-p);
     return std::exp(ln);
 }
 

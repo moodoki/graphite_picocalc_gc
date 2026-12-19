@@ -796,9 +796,9 @@ RegressionResult sinusoid_fit(const Array& xs, const Array& ys) {
     constexpr std::size_t kBsBytes = kMaxCand * sizeof(calc_t);
     static_assert(kSinOff + kAccBytes + kBsBytes <= scratch::kComputeBytes,
                   "sinusoid_fit scratch exceeds shared compute region");
-    auto& acc = *reinterpret_cast<calc_t (*)[kMaxCand][7]>(scratch::compute_region() + kSinOff);
-    auto& bs = *reinterpret_cast<calc_t (*)[kMaxCand]>(scratch::compute_region() + kSinOff +
-                                                       kAccBytes);
+    auto& acc = *reinterpret_cast<calc_t(*)[kMaxCand][7]>(scratch::compute_region() + kSinOff);
+    auto& bs =
+        *reinterpret_cast<calc_t(*)[kMaxCand]>(scratch::compute_region() + kSinOff + kAccBytes);
     const calc_t max_cycles = static_cast<calc_t>(n) / 2 < 16 ? static_cast<calc_t>(n) / 2 : 16;
     int ncand = 0;
     for (int q = 2; static_cast<calc_t>(q) * 0.25 <= max_cycles && ncand < kMaxCand; ++q) {

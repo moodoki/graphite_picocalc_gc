@@ -73,20 +73,20 @@ enum class Owner : std::uint8_t {
 void assert_compute_free_or(Owner who);
 
 class ComputeLease {
-   public:
+public:
     explicit ComputeLease(Owner who);
     ~ComputeLease();
     ComputeLease(const ComputeLease&) = delete;
     ComputeLease& operator=(const ComputeLease&) = delete;
 
-   private:
+private:
     Owner prev_;
 };
 #else
 inline void assert_compute_free_or(Owner /*who*/) {}
 
 class ComputeLease {
-   public:
+public:
     explicit ComputeLease(Owner /*who*/) {}
     ~ComputeLease() = default;
     ComputeLease(const ComputeLease&) = delete;

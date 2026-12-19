@@ -8,9 +8,9 @@
 #include "math/cas/parser.hpp"
 #include "math/cas/serialize.hpp"
 #include "math/cas/simplify.hpp"
-#include "math/scratch.hpp"
 #include "math/format.hpp"
 #include "math/frac.hpp"
+#include "math/scratch.hpp"
 #include "math/types.hpp"
 
 namespace math::cas {
