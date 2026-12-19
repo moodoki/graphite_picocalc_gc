@@ -104,6 +104,7 @@ void run_psram_bulk_test() {
     static uint8_t src[1024];
     static uint8_t dst[1024];
 
+    const bool boot_wd_armed = (watchdog_hw->ctrl & WATCHDOG_CTRL_ENABLE_BITS) != 0;
     watchdog_hw->scratch[0] = kBulkTestMarker;
     watchdog_enable(2'000, true);
 
@@ -165,7 +166,11 @@ void run_psram_bulk_test() {
         g_bulk_read_us = static_cast<uint32_t>(time_us_64() - t0);
     }
 
-    hw_clear_bits(&watchdog_hw->ctrl, WATCHDOG_CTRL_ENABLE_BITS);
+    if (boot_wd_armed) {
+        watchdog_enable(5'000, true);
+    } else {
+        hw_clear_bits(&watchdog_hw->ctrl, WATCHDOG_CTRL_ENABLE_BITS);
+    }
     watchdog_hw->scratch[0] = 0;
     g_psram_bulk = ok ? BulkTest::kOk : BulkTest::kFailed;
     printf("psram-bulk: %s (1KB write %lu us, read %lu us)\n", ok ? "OK" : "FAIL",
