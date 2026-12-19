@@ -64,18 +64,34 @@ bool conf_ok(calc_t conf) {
     return !std::isnan(conf) && conf > 0 && conf < 1;
 }
 
+bool all_double(const Array& a) {
+    return a.dtype() == Dtype::kDouble;
+}
+
+bool chunk_finite(const calc_t* buf, int m) {
+    for (int i = 0; i < m; ++i) {
+        if (!std::isfinite(buf[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Mean + sample sd of a list, streaming, two-pass centered sums.
 // Deliberately NOT stats::one_var — that also runs the (much more
 // expensive) quartile rank selection the t machinery doesn't need.
 bool mean_sd(const Array& a, calc_t* mean, calc_t* sd, int* n_out) {
     const int n = a.size();
-    if (n < 2) {
+    if (!all_double(a) || n < 2) {
         return false;
     }
     calc_t sum = 0;
     for (int at = 0; at < n; at += kChunk) {
         const int m = n - at < kChunk ? n - at : kChunk;
         a.read_range(at, m, g_buf_a);
+        if (!chunk_finite(g_buf_a, m)) {
+            return false;
+        }
         for (int i = 0; i < m; ++i) {
             sum += g_buf_a[i];
         }
@@ -100,7 +116,7 @@ bool mean_sd(const Array& a, calc_t* mean, calc_t* sd, int* n_out) {
 // (Welford over chunks would be overkill; two-pass centered sums).
 bool diff_mean_sd(const Array& a, const Array& b, calc_t* mean, calc_t* sd, int* n_out) {
     const int n = a.size();
-    if (n != b.size() || n < 2) {
+    if (!all_double(a) || !all_double(b) || n != b.size() || n < 2) {
         return false;
     }
     calc_t sum = 0;
@@ -108,6 +124,9 @@ bool diff_mean_sd(const Array& a, const Array& b, calc_t* mean, calc_t* sd, int*
         const int m = n - at < kChunk ? n - at : kChunk;
         a.read_range(at, m, g_buf_a);
         b.read_range(at, m, g_buf_b);
+        if (!chunk_finite(g_buf_a, m) || !chunk_finite(g_buf_b, m)) {
+            return false;
+        }
         for (int i = 0; i < m; ++i) {
             sum += g_buf_a[i] - g_buf_b[i];
         }
@@ -306,6 +325,9 @@ TestResult prop_test_2samp(int x1, int n1, int x2, int n2, Alt alt) {
 // ---- chi-square ----
 
 TestResult chisq_gof(const Array& observed, const Array& expected) {
+    if (!all_double(observed) || !all_double(expected)) {
+        return test_error("Complex lists not supported");
+    }
     const int n = observed.size();
     if (n < 2 || expected.size() != n) {
         return test_error("Need equal lists, k>=2");
@@ -315,6 +337,9 @@ TestResult chisq_gof(const Array& observed, const Array& expected) {
         const int m = n - at < kChunk ? n - at : kChunk;
         observed.read_range(at, m, g_buf_a);
         expected.read_range(at, m, g_buf_b);
+        if (!chunk_finite(g_buf_a, m) || !chunk_finite(g_buf_b, m)) {
+            return test_error("Values must be finite");
+        }
         for (int i = 0; i < m; ++i) {
             if (!(g_buf_b[i] > 0)) {
                 return test_error("Expected counts must be >0");
@@ -343,8 +368,11 @@ TestResult chisq_test_2way(const Array* const cols[], int ncols) {
     if (rows < 2) {
         return test_error("Need >=2 rows");
     }
-    for (int c = 1; c < ncols; ++c) {
-        if (cols[c]->size() != rows) {
+    for (int c = 0; c < ncols; ++c) {
+        if (!all_double(*cols[c])) {
+            return test_error("Complex lists not supported");
+        }
+        if (c > 0 && cols[c]->size() != rows) {
             return test_error("Column length mismatch");
         }
     }
@@ -360,6 +388,9 @@ TestResult chisq_test_2way(const Array* const cols[], int ncols) {
         for (int at = 0; at < rows; at += kChunk) {
             const int m = rows - at < kChunk ? rows - at : kChunk;
             a.read_range(at, m, g_buf_a);
+            if (!chunk_finite(g_buf_a, m)) {
+                return test_error("Values must be finite");
+            }
             for (int i = 0; i < m; ++i) {
                 if (g_buf_a[i] < 0) {
                     return test_error("Counts must be >=0");
@@ -461,6 +492,9 @@ TestResult anova_oneway(const Array* const groups[], int group_count) {
 // ---- linear regression t-test ----
 
 TestResult linreg_test(const Array& x, const Array& y, Alt alt) {
+    if (!all_double(x) || !all_double(y)) {
+        return test_error("Complex lists not supported");
+    }
     const int n = x.size();
     if (n < 3 || y.size() != n) {
         return test_error("Need equal lists, n>=3");
@@ -472,6 +506,9 @@ TestResult linreg_test(const Array& x, const Array& y, Alt alt) {
         const int m = n - at < kChunk ? n - at : kChunk;
         x.read_range(at, m, g_buf_a);
         y.read_range(at, m, g_buf_b);
+        if (!chunk_finite(g_buf_a, m) || !chunk_finite(g_buf_b, m)) {
+            return test_error("Values must be finite");
+        }
         for (int i = 0; i < m; ++i) {
             sx += g_buf_a[i];
             sy += g_buf_b[i];
