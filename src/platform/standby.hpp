@@ -13,6 +13,9 @@ struct Lights {
 // A false result asks the caller to retry light restoration.
 bool run(Lights& resume);
 
+// Request shutdown once. A return means power is still present.
+void power_off();
+
 // Core 1 handles the reserved display FIFO message between DMA jobs.
 void park_display();
 

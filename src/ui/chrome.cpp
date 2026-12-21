@@ -77,12 +77,23 @@ bool g_psram_ok = true;
 
 char g_notice[24] = {0};
 bool g_notice_ok = true;
+uint32_t g_notice_since_ms = 0;
+constexpr uint32_t kNoticeMs = 2'500;
 
 }  // namespace
 
 void set_notice(const char* text, bool ok) {
     std::snprintf(g_notice, sizeof(g_notice), "%s", text != nullptr ? text : "");
     g_notice_ok = ok;
+    g_notice_since_ms = platform::uptime_ms();
+}
+
+bool expire_notice() {
+    if (!has_notice() || platform::uptime_ms() - g_notice_since_ms < kNoticeMs) {
+        return false;
+    }
+    g_notice[0] = 0;
+    return true;
 }
 
 bool has_health_warning() {

@@ -29,8 +29,4 @@ bool is_screenshot_key(const platform::KeyEvent& ev);
 // io_scratch, so neither a render nor another I/O path may be on the stack.
 bool take_screenshot(const ScreenManager& mgr);
 
-// Takes the status-bar message down when its time is up. True if the
-// screen needs a repaint.
-bool screenshot_tick(const ScreenManager& mgr);
-
 }  // namespace ui

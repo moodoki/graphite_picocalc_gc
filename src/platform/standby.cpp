@@ -9,6 +9,7 @@ namespace {
 constexpr uint8_t kLcd = 0x05;
 constexpr uint8_t kKeyboard = 0x0a;
 constexpr uint8_t kFifo = 0x09;
+constexpr uint8_t kOff = 0x0e;
 constexpr uint8_t kWrite = 0x80;
 constexpr uint16_t kOnOffPressed = 0x9101;
 constexpr int kFifoCapacity = 31;
@@ -147,6 +148,14 @@ void wait_for_controller() {
 }
 
 }  // namespace
+
+void power_off() {
+    // Stock 1.7 clamps a two-second request to six seconds. Even if the
+    // reply is lost, the controller may be counting down. Keep the bus
+    // and SD idle for the full interval and never resend the command.
+    stm32_exchange(kOff | kWrite, 2);
+    io::delay_ms(7000);
+}
 
 bool run(Lights& resume) {
     const int lcd = value(kLcd);

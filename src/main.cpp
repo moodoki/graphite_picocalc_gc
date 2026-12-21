@@ -24,6 +24,7 @@
 #include "platform/power.hpp"
 #include "platform/sd_apps.hpp"
 #include "platform/sd_card.hpp"
+#include "platform/standby.hpp"
 #include "gfx/font.hpp"
 #include "gfx/framebuffer.hpp"
 #include "ui/chrome.hpp"
@@ -845,9 +846,6 @@ int main() {
         if (mgr.tick()) {
             dirty = true;
         }
-        if (ui::screenshot_tick(mgr)) {
-            dirty = true;
-        }
 
         platform::power::tick();
 
@@ -957,6 +955,8 @@ int main() {
         }
 #endif
 
+        using PowerRequest = apps::HomeScreen::PowerRequest;
+        auto request = PowerRequest::kNone;
         constexpr int kMaxEventsPerFrame = 16;
         constexpr uint64_t kDrainBudgetUs = 250'000;
         const uint64_t drain_deadline_us = platform::uptime_us() + kDrainBudgetUs;
@@ -995,8 +995,20 @@ int main() {
             // Evaluation and scripts can run longer than the idle timeout.
             platform::power::note_activity();
             dirty = true;
+            request = apps::home_screen().take_power_request();
+            if (request != PowerRequest::kNone) {
+                break;  // poll() completed the Enter read. Leave the bus idle.
+            }
         }
-        if (platform::power::standby_due()) {
+        if (request == PowerRequest::kPowerOff) {
+            ui::set_notice("Powering off...", true);
+            mgr.render_frame();
+            gfx::display_wait_idle();
+            platform::standby::power_off();
+            ui::set_notice("Power off failed", false);
+            apps::home_screen().invalidate_band(0, ui::kStatusBarH);
+            platform::power::note_activity();
+        } else if (request == PowerRequest::kStandby || platform::power::standby_due()) {
             gfx::display_wait_idle();
             platform::power::suspend();
             dirty = true;

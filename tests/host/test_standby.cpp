@@ -16,6 +16,7 @@ struct Controller {
     bool stuck_high = false;
     bool lose_arm_reply = false;
     bool early_press = false;
+    bool lose_off_reply = false;
     bool missing_lcd = false;
     bool reject_restore = false;
     bool display = true;
@@ -44,6 +45,10 @@ int stm32_exchange(uint8_t reg, uint8_t arg) {
     assert(++b.checks < 120);  // Detect accidental infinite waits
     b.now += 25;
     switch (reg) {
+        case 0x8e:
+            assert(arg == 2 && b.display && !b.pin_in_use);
+            ++b.writes;
+            return b.lose_off_reply ? -1 : 0x010e;
         case 0x85:
             if (arg && b.reject_restore) {
                 return -1;
@@ -186,5 +191,11 @@ int main() {
     board.reject_restore = true;
     assert(!platform::standby::run(lights));
     assert(board.keyboard == 64 && board.display && !board.pin_in_use && lights.lcd == 128);
-    std::puts("Standby tests passed");
+    for (int i = 0; i < 2; ++i) {
+        board = {};
+        board.lose_off_reply = i != 0;
+        platform::standby::power_off();
+        assert(board.checks == 1 && board.writes == 1 && board.now >= 7000);
+    }
+    std::puts("Standby and power-off tests passed");
 }
