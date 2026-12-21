@@ -5,7 +5,7 @@
 namespace apps {
 
 // Device settings (4D.19-20): LCD brightness, keyboard backlight,
-// auto-power-down timeout. Typed `settings` command. LEFT/RIGHT
+// standby timeout. Typed `settings` command. LEFT/RIGHT
 // adjusts; every change applies (paced, via platform::power) and
 // persists to /picocalc/settings.dat (PCS1).
 //

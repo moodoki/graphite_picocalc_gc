@@ -153,6 +153,10 @@ public:
     // per frame and held-key backlogs played out after release).
     bool fifo_empty() const { return fifo_empty_; }
 
+    // A controller event, separate from the mathematical power operator.
+    bool power_requested() const { return power_requested_; }
+    void reset_after_standby();
+
     bool is_held(Key k) const;
 
     // Printable character for an event (0 if not printable).
@@ -164,6 +168,7 @@ private:
     Phase phase_ = Phase::kIdle;
     uint64_t phase_deadline_us_ = 0;
     bool fifo_empty_ = true;
+    bool power_requested_ = false;
     bool shift_held_ = false;
     bool ctrl_held_ = false;
     bool alt_held_ = false;

@@ -129,7 +129,7 @@ explains where it stops and why.
   in `/picocalc/screenshots/` on the SD card. **Limitation: graphics drawn by a
   Python script cannot be captured**, on either board, because a script draws
   straight onto the display and leaves nothing to save.
-- **Auto power-down** and persisted brightness.
+- **Standby** with ON/OFF, an optional idle timeout and saved brightness.
 - **Reboot to bootloader** from the MODE screen, so flashing does not require
   reaching for the BOOTSEL button.
 - **Serial line injection** — a host script can submit expressions over USB and

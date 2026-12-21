@@ -375,3 +375,8 @@ echo "== Running test_complex =="
 
 echo "== Running test_complex_expr =="
 "$OUT/test_complex_expr"
+
+echo "== Testing standby =="
+"$CXX" -std=c++17 -O1 -Wall -Wextra -Isrc \
+    tests/host/test_standby.cpp src/platform/standby.cpp -o "$OUT/test_standby"
+"$OUT/test_standby"
