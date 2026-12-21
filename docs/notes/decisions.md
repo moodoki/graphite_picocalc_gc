@@ -18,6 +18,35 @@ Format:
 
 ---
 
+## D103 — Resume from standby with ON/OFF
+
+**Date** 2026-12-21 · **Status** Proposed
+
+**Context**
+D38, item 6 lets any key wake the calculator after the idle timeout.
+A key pressed in a bag can bring the display back on.
+
+**Decision**
+A short press of ON/OFF, the idle timeout and the home command `standby`
+share one path. Wait for the current operation and display transfer to
+finish. Keep the session in RAM and use ON/OFF to resume.
+
+**Rationale**
+Stock controllers report ON/OFF over I²C. Check the queue every 200 ms
+and discard other keys. GP9 is shared with a UART, so use it only if the
+controller advertises support, the pin is free and the line passes a
+low/high test. On the RP2040 this lets both cores sleep when peripherals
+allow it. Keep the timer running to catch a missed wake after 30 seconds.
+
+**Tradeoffs**
+Keeping the timer rules out dormant mode. A stock controller may also
+leave the LCD backlight faintly lit.
+
+**Revisit when**
+The board has a dedicated wake line or an independent wake timer.
+
+---
+
 ## D102: a screenshot draws the screen again, straight into a PNG on the card
 
 **Date**: 2026-12-14
