@@ -16,18 +16,14 @@ and flashing, see the [README](README.md#quick-start-building-from-source).
 
 ## Standby and power-off
 
-Tap ON/OFF or type `standby` on the home screen and press ENTER to pause.
-Tap ON/OFF to resume where you left off. Other keys do not wake the
-calculator. Use `settings` to change the idle timeout or set it to OFF.
+Tap ON/OFF to pause and tap it again to resume. Other keys cannot wake
+the calculator. The screen may stay faintly lit with the stock controller.
 
-Save your work before shutting down. Type `poweroff` at home and press
-ENTER, or hold ON/OFF. Shutdown takes a few seconds and discards unsaved
-work. Both commands require the keypad. Serial input cannot trigger them.
+Type `settings` on the home screen and press ENTER. Select **Auto standby**
+and use LEFT or RIGHT to set the idle timeout or choose **OFF**.
 
-Standby works with the stock controller, which may leave the panel faintly
-lit. With a compatible controller, the Pico can wait for the ON/OFF signal
-on GP9 instead of polling the keyboard. The screen wakes at a visible
-brightness even if it was previously turned all the way down.
+Save notes and scripts with `F2` before holding ON/OFF to shut down.
+The home commands `standby` and `poweroff` require the keypad.
 
 ## A note on modifier keys
 

@@ -32,8 +32,7 @@ drift out of date.
   bounded symbolic integrator.
 
 Graphite saves your history, variables and graph settings to the SD card.
-Tap ON/OFF to pause and tap it again to resume. Save your work before
-typing `poweroff` or holding ON/OFF. Shutdown discards unsaved edits.
+In Notepad and the Python editor, press `F2` to save before shutting down.
 
 ## Where to start
 
