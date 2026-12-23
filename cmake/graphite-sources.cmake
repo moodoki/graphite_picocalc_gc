@@ -35,6 +35,8 @@ set(GRAPHITE_PICO_SOURCES
     ${GRAPHITE_ROOT}/src/platform/storage.cpp
     ${GRAPHITE_ROOT}/src/platform/system.cpp
     ${GRAPHITE_ROOT}/src/platform/power.cpp
+    ${GRAPHITE_ROOT}/src/platform/standby.cpp
+    ${GRAPHITE_ROOT}/src/platform/standby_io.cpp
     ${GRAPHITE_ROOT}/src/math/array_backend_pico.cpp)
 
 # Compiles anywhere. 98 of these were verified host-clean by compilation

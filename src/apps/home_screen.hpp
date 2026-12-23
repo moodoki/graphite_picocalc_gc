@@ -23,6 +23,10 @@ public:
     void render(gfx::Framebuffer& fb) override;
     const char* status_title(char* /*buf*/, std::size_t /*cap*/) const override { return "HOME"; }
 
+    // The main loop handles these after Enter, with no keyboard read in flight.
+    enum class PowerRequest : uint8_t { kNone, kStandby, kPowerOff };
+    PowerRequest take_power_request();
+
     // Load history + variables from SD (called once at boot).
     void load_state();
 
@@ -44,6 +48,9 @@ public:
     // trimmed, or longer than the input line holds — set_text() truncates
     // silently (strncpy, ui::InputLine::kCapacity), and a truncated
     // expression would evaluate to something the caller never sent.
+    //
+    // Injected power commands are also rejected. Only the keypad can
+    // suspend the session or discard unsaved work by shutting down.
     //
     // When non-null, *result_out and *kind_out receive the newest history
     // entry's result text and a static kind name ("plain" | "symbolic" |
@@ -77,6 +84,7 @@ private:
     uint32_t cls_mark_ = 0;
 
     ui::Screen* diag_screen_ = nullptr;
+    PowerRequest power_request_ = PowerRequest::kNone;
 
     // Shell-style input recall (UP/DOWN walk past inputs; Shift+UP/DOWN
     // scroll the view). -1 = not browsing; otherwise entry_from_newest
@@ -103,7 +111,7 @@ private:
     // The plain-Enter body, factored out so the key handler and
     // submit_line() run the identical sequence (trim -> command match ->
     // else evaluate) and cannot drift apart. Assumes input_ is non-empty.
-    void submit_input();
+    PowerRequest submit_input();
     bool handle_command(const char* cmd);
     // `mode [rad|deg|real|rect|polar|float|sci|eng|fixN]` — read or set the
     // angle/number/display modes without the MODE screen, so serial injection

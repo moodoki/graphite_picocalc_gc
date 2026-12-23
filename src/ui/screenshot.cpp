@@ -14,12 +14,8 @@ namespace ui {
 namespace {
 
 constexpr int kMaxShots = 9999;
-constexpr uint32_t kNoticeMs = 2'500;
 
 static_assert(platform::kIoScratchBytes >= gfx::PngWriter::min_buffer(platform::kScreenW));
-
-bool g_notice_up = false;
-uint32_t g_notice_since_ms = 0;
 
 void shot_path(int n, char* out, size_t cap) {
     std::snprintf(out, cap, "%s/shot%04d.png", kScreenshotDir, n);
@@ -95,8 +91,6 @@ bool encode(Screen* screen, File* file) {
 
 void show_notice(Screen* screen, const char* text, bool ok) {
     set_notice(text, ok);
-    g_notice_up = true;
-    g_notice_since_ms = platform::uptime_ms();
     screen->invalidate_band(0, kStatusBarH);
 }
 
@@ -148,20 +142,6 @@ bool take_screenshot(const ScreenManager& mgr) {
     char text[24];
     std::snprintf(text, sizeof(text), "Saved shot%04d.png", n);
     show_notice(screen, text, true);
-    return true;
-}
-
-bool screenshot_tick(const ScreenManager& mgr) {
-    if (!g_notice_up || platform::uptime_ms() - g_notice_since_ms < kNoticeMs) {
-        return false;
-    }
-    g_notice_up = false;
-    set_notice(nullptr, true);
-    Screen* const screen = mgr.current();
-    if (screen == nullptr || screen->owns_display()) {
-        return false;
-    }
-    screen->invalidate_band(0, kStatusBarH);
     return true;
 }
 

@@ -14,6 +14,17 @@ source.
 For what the calculator can do, see [FEATURES.md](FEATURES.md). For building
 and flashing, see the [README](README.md#quick-start-building-from-source).
 
+## Standby and power-off
+
+Tap ON/OFF to pause and tap it again to resume. Other keys cannot wake
+the calculator. The screen may stay faintly lit with the stock controller.
+
+Type `settings` on the home screen and press ENTER. Select **Auto standby**
+and use LEFT or RIGHT to set the idle timeout or choose **OFF**.
+
+Save notes and scripts with `F2` before holding ON/OFF to shut down.
+The home commands `standby` and `poweroff` require the keypad.
+
 ## A note on modifier keys
 
 The PicoCalc's keyboard is an STM32 co-processor that translates Shift chords
@@ -74,7 +85,9 @@ the home screen:
 | `apps`, `app` | App launcher (also `F6`) |
 | `solve`, `solver` | Numeric equation solver |
 | `const`, `constants` | Scientific constants |
-| `settings`, `setup` | Power and brightness settings |
+| `settings`, `setup` | Standby and brightness settings |
+| `standby` | Pause the session until you tap ON/OFF |
+| `poweroff` | Shut down completely. Save your work first |
 | `diag` | Hardware diagnostics |
 | `files` | SD file browser |
 | `py <statement>` | Runs one line of Python and shows what it printed. State persists between calls, so `py a=6*7` then `py print(a)` works |

@@ -41,8 +41,9 @@ void set_health_flags(bool sd_ok, bool psram_ok);
 
 // A short-lived message shown in place of the title, on every screen with a
 // status bar: green if `ok`, red if not. nullptr restores the title. The
-// text is copied. Whoever sets it takes it down and repaints the band.
+// text is copied. Invalidate the status band after setting a notice.
 void set_notice(const char* text, bool ok);
+bool expire_notice();  // True if the title needs repainting
 
 // True while SD or PSRAM is down (D26).
 bool has_health_warning();

@@ -32,27 +32,30 @@ constexpr uint32_t kRetryGapMs = 10;
 constexpr int kAttempts = 3;
 constexpr uint32_t kI2cTimeoutUs = 100'000;  // Matches keyboard.cpp
 
-// One paced register read: gap, select reg, wait, read 2 bytes.
+}  // namespace
+
+// One paced register exchange: gap, select/write, wait, read 2 bytes.
 // Returns the raw 16-bit value, or -1 on failure. Blocks ~21 ms on
 // success. Do not call directly from UI code — use battery_status().
 //
 // HW note: STM32 keyboard fw before v1.6 lacks the battery register
 // (0x0B times out; the indicator shows "--" via the failure cap).
 // Verified working on this unit after updating to v1.6 (2026-07-11).
-int read_stm32_reg(uint8_t reg_id) {
+int stm32_exchange(uint8_t reg_id, uint8_t value) {
+    const uint8_t request[] = {reg_id, value};
+    const int size = (reg_id & 0x80) ? 2 : 1;
     sleep_ms(kPreGapMs);
-    if (i2c_write_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, &reg_id, 1, false, kI2cTimeoutUs) < 0) {
+    if (i2c_write_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, request, size, false, kI2cTimeoutUs) !=
+        size) {
         return -1;
     }
     sleep_ms(kSelectToReadMs);
     uint8_t buf[2] = {0, 0};
-    if (i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, buf, 2, false, kI2cTimeoutUs) < 0) {
+    if (i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, buf, 2, false, kI2cTimeoutUs) != 2) {
         return -1;
     }
     return (buf[1] << 8) | buf[0];
 }
-
-}  // namespace
 
 BatteryInfo read_battery_info() {
     // Do not use the vendored read_battery(): it NACKs under our poll
@@ -60,7 +63,7 @@ BatteryInfo read_battery_info() {
     // workaround lives here, per AGENTS.md).
     BatteryInfo info;
     for (int i = 0; i < kAttempts; ++i) {
-        const int raw = read_stm32_reg(kRegBattery);
+        const int raw = stm32_exchange(kRegBattery);
         if (raw > 0) {
             // High byte = value: bits 0-6 percentage, bit 7 charging.
             // The low byte is just the echoed register ID — reading the

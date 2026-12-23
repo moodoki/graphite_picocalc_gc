@@ -143,13 +143,13 @@ void request_apply() {}
 
 void tick() {}
 
-bool note_key(bool /*pressed*/) {
-    return false;  // Never asleep, so no key is ever swallowed as a wake.
-}
+void note_activity() {}
 
-bool asleep() {
+bool standby_due() {
     return false;
 }
+
+void suspend() {}
 
 bool save(const Storage& /*storage*/) {
     return false;

@@ -49,7 +49,8 @@ on the Raspberry Pi Pico SDK. Runs on both the Pico 1 H (RP2040) and Pico 2 H
   row-echelon form, eigenvalues and eigenvectors.
 - **Complex numbers** throughout — `a+bi` and `r∠θ` modes, with complex-valued
   variables, lists and matrices.
-- **Persistence** — everything survives a power cycle, on the SD card.
+- **Persistence** — history, variables and graph settings are saved to the
+  SD card.
 
 <p align="center">
   <img src="docs-site/images/natural-math.png" width="320"

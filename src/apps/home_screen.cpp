@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <utility>
 
 #include "platform/io_scratch.hpp"
 #include "platform/storage.hpp"
@@ -526,7 +527,7 @@ void HomeScreen::evaluate_input(bool force_decimal) {
 // identical sequence — trim, command match, else evaluate. Keeping one copy
 // is the whole reason an injected result can be trusted as equivalent to a
 // typed one; two copies would drift.
-void HomeScreen::submit_input() {
+HomeScreen::PowerRequest HomeScreen::submit_input() {
     // Trimmed command match first (cls, help, ...).
     //
     // Sized to a whole input line, not to a command word. This was
@@ -548,12 +549,18 @@ void HomeScreen::submit_input() {
     if (len > 0 && len < sizeof(cmd)) {
         std::memcpy(cmd, t, len);
         cmd[len] = 0;
-        if (handle_command(cmd)) {
+        PowerRequest request = PowerRequest::kNone;
+        if (std::strcmp(cmd, "standby") == 0) {
+            request = PowerRequest::kStandby;
+        } else if (std::strcmp(cmd, "poweroff") == 0) {
+            request = PowerRequest::kPowerOff;
+        }
+        if (request != PowerRequest::kNone || handle_command(cmd)) {
             input_.clear();
             hist_nav_ = -1;
             pending_[0] = 0;
             invalidate(0, kSoftkeyY);
-            return;
+            return request;
         }
     }
     // Auto-close trailing parens (issue #35, TI-style): `sin(90` runs
@@ -573,6 +580,11 @@ void HomeScreen::submit_input() {
 
     evaluate_input();
     invalidate(0, kSoftkeyY);  // History + input + status bar
+    return PowerRequest::kNone;
+}
+
+HomeScreen::PowerRequest HomeScreen::take_power_request() {
+    return std::exchange(power_request_, PowerRequest::kNone);
 }
 
 bool HomeScreen::submit_line(const char* line, const char** result_out, const char** kind_out) {
@@ -601,7 +613,9 @@ bool HomeScreen::submit_line(const char* line, const char** result_out, const ch
     // inspecting the newest entry, which would otherwise report the
     // *previous* line's result as if it were this one's.
     const uint32_t before = entries_total_;
-    submit_input();
+    if (submit_input() != PowerRequest::kNone) {
+        return false;
+    }
     if (entries_total_ == before) {
         return true;  // Dispatched as a typed command
     }
@@ -932,7 +946,7 @@ bool HomeScreen::on_key(const platform::KeyEvent& ev) {
                 return true;
             }
             if (!input_.empty()) {
-                submit_input();
+                power_request_ = submit_input();
             }
             return true;
         case Key::kUp:

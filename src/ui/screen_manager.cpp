@@ -122,13 +122,14 @@ void ScreenManager::handle_key(const platform::KeyEvent& ev) {
 }
 
 bool ScreenManager::tick() {
-    if (!peek_active_) {
+    bool repaint = expire_notice();
+    if (peek_active_ && static_cast<int32_t>(platform::uptime_ms() - peek_until_ms_) >= 0) {
+        peek_active_ = false;
+        repaint = true;
+    }
+    if (!repaint) {
         return false;
     }
-    if (static_cast<int32_t>(platform::uptime_ms() - peek_until_ms_) < 0) {
-        return false;
-    }
-    peek_active_ = false;
     if (Screen* s = current(); s != nullptr && !s->owns_display()) {
         s->invalidate_band(0, kStatusBarH);
         return true;

@@ -24,7 +24,7 @@ public:
     Screen* current() const;
 
     void handle_key(const platform::KeyEvent& ev);
-    // Periodic hook to expire the temporary Alt+M chrome peek (#81).
+    // Periodic hook to expire notices and the Alt+M chrome peek (#81).
     // Returns true when the status band was invalidated and needs a redraw.
     bool tick();
     // Composite `s` and manager-owned status bar into the currently bound

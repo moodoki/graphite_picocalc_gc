@@ -21,7 +21,7 @@ constexpr int kRowLcd = 0;
 constexpr int kRowKbd = 1;
 constexpr int kRowApd = 2;
 
-// Auto-power-down choices in minutes (0 = never).
+// Standby choices in minutes (0 = never).
 constexpr uint16_t kApdSteps[] = {0, 1, 2, 5, 10, 30};
 constexpr int kApdCount = sizeof(kApdSteps) / sizeof(kApdSteps[0]);
 
@@ -110,7 +110,7 @@ void SettingsScreen::render(gfx::Framebuffer& fb) {
     fb.clear(kBlack);
 
     const auto& s = platform::power::settings();
-    const char* const labels[kNumRows] = {"LCD brightness", "Kbd backlight", "Auto power-down"};
+    const char* const labels[kNumRows] = {"LCD brightness", "Kbd backlight", "Auto standby"};
     char values[kNumRows][16];
     std::snprintf(values[kRowLcd], sizeof(values[0]), "%d%%", s.lcd_level * 100 / 255);
     std::snprintf(values[kRowKbd], sizeof(values[0]), "%d%%", s.kbd_level * 100 / 255);
@@ -132,9 +132,9 @@ void SettingsScreen::render(gfx::Framebuffer& fb) {
 
     font.draw_string(fb, 12, kTopY + kNumRows * kRowH + 8, "LEFT/RIGHT change   ESC back",
                      kGrayLine);
-    font.draw_string(fb, 12, kTopY + kNumRows * kRowH + 28, "Auto power-down dims the screen;",
-                     kGridLine);
-    font.draw_string(fb, 12, kTopY + kNumRows * kRowH + 44, "any key wakes it.", kGridLine);
+    font.draw_string(fb, 12, kTopY + kNumRows * kRowH + 28, "Tap ON/OFF for standby.", kGrayLine);
+    font.draw_string(fb, 12, kTopY + kNumRows * kRowH + 44, "Tap ON/OFF again to resume.",
+                     kGrayLine);
 
     const char* const keys[6] = {"", "", "", "", "", ""};
     ui::draw_softkeys(fb, keys);

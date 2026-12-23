@@ -31,8 +31,8 @@ drift out of date.
 - **Symbolic math** — simplify, expand, factor, differentiate, solve, and a
   bounded symbolic integrator.
 
-Everything persists to the SD card, so the calculator is where you left it after
-a power cycle.
+Graphite saves your history, variables and graph settings to the SD card.
+In Notepad and the Python editor, press `F2` to save before shutting down.
 
 ## Where to start
 

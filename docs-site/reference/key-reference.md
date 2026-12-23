@@ -23,6 +23,8 @@ rejoined below, everything else is kept as its own line verbatim.
 ## COMMANDS (type on home)
 
 - `help (?) this help`
+- `standby  pause until ON/OFF`
+- `poweroff turn off fully save work first`
 - `apps     app launcher (also F6; app also ok)`
 - `diag     diagnostics screen`
 - `files    SD file browser`

@@ -68,11 +68,16 @@ rejoined below, everything else is kept as its own line verbatim.
 - `u(nMin); lags n-1, n-2;`
 - `MODE > Seq plot: TIME/WEB`
 
-## POWER (settings cmd)
+## POWER
 
-- `LCD/kbd brightness levels;`
-- `auto power-down dims after`
-- `N min, any key wakes`
+- `At home, type standby or`
+- `tap ON/OFF to pause.`
+- `Tap ON/OFF to resume.`
+- `Use settings to adjust`
+- `brightness and timeout.`
+- `Save work before shutdown.`
+- `Type poweroff at home`
+- `or hold ON/OFF.`
 
 ## HISTORY
 

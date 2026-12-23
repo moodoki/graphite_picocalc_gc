@@ -4,6 +4,10 @@
 
 namespace platform {
 
+// One paced transaction with the keyboard controller. Only while the
+// keyboard bus is idle. Bit 7 selects a write. Returns a raw word or -1.
+int stm32_exchange(uint8_t reg, uint8_t value = 0);
+
 // Battery state from the STM32 south bridge.
 struct BatteryInfo {
     int percent = -1;  // -1 if unavailable

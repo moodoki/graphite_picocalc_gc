@@ -20,6 +20,7 @@ constexpr uint8_t kStateReleased = 3;
 
 // Scan codes from drivers/coyote_reference/keyboard_definition.h plus
 // the 0x7E ctrl code observed in the Coyote OS driver.
+constexpr uint8_t kCodeOnOff = 0x91;
 constexpr uint8_t kCodeAlt = 0xA1;
 constexpr uint8_t kCodeShiftL = 0xA2;
 constexpr uint8_t kCodeShiftR = 0xA3;
@@ -58,6 +59,12 @@ KeyEvent Keyboard::decode(uint8_t state, uint8_t code) {
     const bool pressed = (state == kStatePressed || state == kStateHold);
     ev.pressed = pressed;
 
+    if (code == kCodeOnOff) {
+        if (state == kStatePressed) {
+            power_requested_ = true;
+        }
+        return {};
+    }
     switch (code) {
         case kCodeAlt:
             ev.key = Key::kAlt;
@@ -173,6 +180,12 @@ KeyEvent Keyboard::poll() {
     }
     fifo_empty_ = false;
     return decode(buf[0], buf[1]);
+}
+
+void Keyboard::reset_after_standby() {
+    // The controller can discard releases while asleep. Clear modifiers,
+    // the local held table and the consumed power event together.
+    *this = Keyboard{};
 }
 
 bool Keyboard::is_held(Key k) const {

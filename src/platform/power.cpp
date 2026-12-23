@@ -1,5 +1,6 @@
 #include "platform/power.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 
@@ -9,6 +10,7 @@ extern "C" {
 
 #include "platform/display.hpp"
 #include "platform/keyboard.hpp"
+#include "platform/standby.hpp"
 #include "platform/storage.hpp"
 #include "platform/system.hpp"
 
@@ -27,7 +29,7 @@ struct Image {
 };
 
 Settings g_settings;
-bool g_asleep = false;
+standby::Lights g_target{};
 uint32_t g_last_activity_ms = 0;
 
 // Paced STM32 write queue: bit 0 = LCD level pending, bit 1 = kbd
@@ -38,14 +40,6 @@ uint8_t g_pending = 0;
 uint32_t g_last_write_ms = 0;
 constexpr uint32_t kWriteSpacingMs = 250;
 
-// The levels the queue should converge on (0/0 while asleep).
-uint8_t target_lcd() {
-    return g_asleep ? 0 : g_settings.lcd_level;
-}
-uint8_t target_kbd() {
-    return g_asleep ? 0 : g_settings.kbd_level;
-}
-
 }  // namespace
 
 Settings& settings() {
@@ -53,32 +47,45 @@ Settings& settings() {
 }
 
 void request_apply() {
+    g_target = {g_settings.lcd_level, g_settings.kbd_level};
     g_pending = 0b11;
 }
 
-bool asleep() {
-    return g_asleep;
+void note_activity() {
+    g_last_activity_ms = uptime_ms();
 }
 
-bool note_key(bool pressed) {
-    g_last_activity_ms = uptime_ms();
-    if (g_asleep && pressed) {
-        g_asleep = false;
-        request_apply();  // Restore both backlights
-        return true;      // Swallow the wake key
+bool standby_due() {
+    if (!keyboard().bus_idle()) {
+        return false;
     }
-    return false;
+    if (keyboard().power_requested()) {
+        return true;
+    }
+    return keyboard().fifo_empty() && g_settings.apd_minutes > 0 &&
+           uptime_ms() - g_last_activity_ms >= g_settings.apd_minutes * 60'000U;
+}
+
+void suspend() {
+    // Capture the real brightness, including Alt shortcuts made since load.
+    // Keep settings.dat untouched and retry failed writes on the normal queue.
+    standby::Lights resume{g_settings.lcd_level, g_settings.kbd_level};
+    if (!standby::run(resume)) {
+        g_target = resume;
+        g_pending = 0b11;
+    }
+    // A pending LCD write must never black out the screen after wake.
+    g_target.lcd = std::max<uint8_t>(g_target.lcd, 16);
+    g_settings.lcd_level = std::max<uint8_t>(g_settings.lcd_level, 16);
+    keyboard().reset_after_standby();
+    note_activity();
+    g_last_write_ms = g_last_activity_ms;
 }
 
 void tick() {
     const uint32_t now = uptime_ms();
     if (g_last_activity_ms == 0) {
-        g_last_activity_ms = now;  // Boot counts as activity
-    }
-    if (!g_asleep && g_settings.apd_minutes > 0 &&
-        now - g_last_activity_ms >= g_settings.apd_minutes * 60'000U) {
-        g_asleep = true;
-        request_apply();  // Dim both backlights
+        g_last_activity_ms = now;
     }
     if (g_pending == 0) {
         return;
@@ -87,10 +94,10 @@ void tick() {
         return;
     }
     if ((g_pending & 0b01) != 0) {
-        display().set_backlight(target_lcd());
+        display().set_backlight(g_target.lcd);
         g_pending &= 0b10;
     } else {
-        set_kbd_backlight(target_kbd());
+        set_kbd_backlight(g_target.keyboard);
         g_pending = 0;
     }
     g_last_write_ms = now;
@@ -117,7 +124,7 @@ bool load(const Storage& storage) {
     if (n != static_cast<int>(sizeof(img)) || std::memcmp(img.magic, kMagic, sizeof(kMagic)) != 0) {
         return true;  // No/old file: keep the STM32's own boot defaults
     }
-    g_settings.lcd_level = img.lcd_level;
+    g_settings.lcd_level = std::max<uint8_t>(img.lcd_level, 16);
     g_settings.kbd_level = img.kbd_level;
     g_settings.apd_minutes = img.apd_minutes;
     request_apply();

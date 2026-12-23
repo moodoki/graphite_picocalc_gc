@@ -24,6 +24,7 @@
 #include "platform/power.hpp"
 #include "platform/sd_apps.hpp"
 #include "platform/sd_card.hpp"
+#include "platform/standby.hpp"
 #include "gfx/font.hpp"
 #include "gfx/framebuffer.hpp"
 #include "ui/chrome.hpp"
@@ -845,9 +846,8 @@ int main() {
         if (mgr.tick()) {
             dirty = true;
         }
-        if (ui::screenshot_tick(mgr)) {
-            dirty = true;
-        }
+
+        platform::power::tick();
 
         // Drain every queued key before rendering: while a render is in
         // flight the STM32 FIFO keeps buffering held-key repeats, and
@@ -861,9 +861,6 @@ int main() {
         // costs one ~10 ms poll cycle, still far cheaper than a frame.
         // Cap + time budget guard against a wedged FIFO streaming
         // events forever.
-        // Soft-sleep APD (4D.19): inactivity timer + the paced STM32
-        // backlight write queue live in power::tick().
-        platform::power::tick();
 
 #if PICOCALC_SERIAL_INJECT
         // Serial line injection (Phase 5.1, tasks 5.1.2/5.1.3). Nothing else
@@ -886,6 +883,7 @@ int main() {
                 if (c < 0) {
                     break;  // Nothing waiting — non-blocking
                 }
+                platform::power::note_activity();
                 if (c == '\r') {
                     continue;
                 }
@@ -935,6 +933,7 @@ int main() {
                 const uint64_t t0 = time_us_64();
                 const bool ok = apps::home_screen().submit_line(inject_buf, &result, &kind);
                 const uint64_t elapsed_us = time_us_64() - t0;
+                platform::power::note_activity();
                 if (!ok) {
                     printf("inject: error rejected \"%s\"\n", inject_buf);
                 } else if (result == nullptr) {
@@ -956,23 +955,25 @@ int main() {
         }
 #endif
 
+        using PowerRequest = apps::HomeScreen::PowerRequest;
+        auto request = PowerRequest::kNone;
         constexpr int kMaxEventsPerFrame = 16;
         constexpr uint64_t kDrainBudgetUs = 250'000;
         const uint64_t drain_deadline_us = platform::uptime_us() + kDrainBudgetUs;
         for (int n = 0; n < kMaxEventsPerFrame;) {
             const platform::KeyEvent ev = platform::keyboard().poll();
             if (ev.key == platform::Key::kNone) {
-                if (platform::keyboard().fifo_empty() ||
+                if (platform::keyboard().bus_idle() && !platform::keyboard().fifo_empty()) {
+                    platform::power::note_activity();  // A suppressed repeat still counts
+                }
+                if (platform::keyboard().power_requested() || platform::keyboard().fifo_empty() ||
                     platform::uptime_us() >= drain_deadline_us) {
                     break;
                 }
                 continue;  // Read in flight (or hold-repeat suppressed)
             }
             ++n;
-            if (platform::power::note_key(ev.pressed)) {
-                dirty = true;  // Waking repaints under the restored light
-                continue;      // The wake key must not also type
-            }
+            platform::power::note_activity();
             if (!ev.pressed) {
                 continue;
             }
@@ -991,6 +992,25 @@ int main() {
             } else {
                 mgr.handle_key(ev);
             }
+            // Evaluation and scripts can run longer than the idle timeout.
+            platform::power::note_activity();
+            dirty = true;
+            request = apps::home_screen().take_power_request();
+            if (request != PowerRequest::kNone) {
+                break;  // poll() completed the Enter read. Leave the bus idle.
+            }
+        }
+        if (request == PowerRequest::kPowerOff) {
+            ui::set_notice("Powering off...", true);
+            mgr.render_frame();
+            gfx::display_wait_idle();
+            platform::standby::power_off();
+            ui::set_notice("Power off failed", false);
+            apps::home_screen().invalidate_band(0, ui::kStatusBarH);
+            platform::power::note_activity();
+        } else if (request == PowerRequest::kStandby || platform::power::standby_due()) {
+            gfx::display_wait_idle();
+            platform::power::suspend();
             dirty = true;
         }
         if (dirty) {

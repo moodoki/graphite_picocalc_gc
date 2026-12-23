@@ -4,6 +4,7 @@
 #include <cstring>
 
 #if !PICOCALC_HOST
+#include "platform/standby.hpp"
 #include "hardware/sync.h"
 #include "pico/multicore.h"
 #include "pico/platform.h"
@@ -89,6 +90,10 @@ void __not_in_flash_func(display_service_main)() {
         // pointer through it is the design (see D10 addendum).
         const auto raw = static_cast<uintptr_t>(multicore_fifo_pop_blocking());
         __dmb();
+        if (raw == 0) {
+            platform::standby::park_display();
+            continue;
+        }
         auto* job = reinterpret_cast<PushJob*>(raw);  // NOLINT(performance-no-int-to-ptr)
         platform::display().push_rect_dma(job->x, job->y, job->w, job->h, job->px);
         __dmb();
