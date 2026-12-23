@@ -31,8 +31,9 @@ drift out of date.
 - **Symbolic math** — simplify, expand, factor, differentiate, solve, and a
   bounded symbolic integrator.
 
-Everything persists to the SD card, so the calculator is where you left it after
-a power cycle.
+Graphite saves your history, variables and graph settings to the SD card.
+Tap ON/OFF to pause and tap it again to resume. Save your work before
+typing `poweroff` or holding ON/OFF. Shutdown discards unsaved edits.
 
 ## Where to start
 
