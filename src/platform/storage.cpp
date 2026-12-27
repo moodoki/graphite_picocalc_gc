@@ -93,8 +93,8 @@ bool Storage::write_file(const char* path, const uint8_t* buf, size_t len) const
     }
     UINT written = 0;
     const FRESULT rc = f_write(&f, buf, len, &written);
-    f_close(&f);
-    return rc == FR_OK && written == len;
+    const FRESULT closed = f_close(&f);
+    return rc == FR_OK && written == len && closed == FR_OK;
 }
 
 bool Storage::append_file(const char* path, const uint8_t* buf, size_t len) const {
@@ -107,8 +107,8 @@ bool Storage::append_file(const char* path, const uint8_t* buf, size_t len) cons
     }
     UINT written = 0;
     const FRESULT rc = f_write(&f, buf, len, &written);
-    f_close(&f);
-    return rc == FR_OK && written == len;
+    const FRESULT closed = f_close(&f);
+    return rc == FR_OK && written == len && closed == FR_OK;
 }
 
 bool Storage::delete_file(const char* path) const {
