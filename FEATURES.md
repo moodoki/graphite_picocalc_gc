@@ -81,8 +81,8 @@ Everything below is implemented and hardware-verified on both the Pico 1 H
 ## Symbolic math (CAS)
 
 `simplify`, `expand`, `factor`, `diff`, `solve` (complex-aware), and a bounded
-form of symbolic `integ`. Reachable inline from the home screen as ordinary
-function calls, or via the `F6` CAS menu / typed `cas` command.
+form of symbolic `integ`. Use these functions in an expression or type
+`cas` on the home screen to open the CAS menu.
 
 The integrator's limit is differential algebra, not the hardware —
 [docs/references/risch-algorithm.md](docs/references/risch-algorithm.md)

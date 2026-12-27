@@ -95,7 +95,7 @@ Type an expression, `ENTER` to evaluate.
 | `UP` / `DOWN` | Walk the input history |
 | `Alt+UP` / `Alt+DOWN` (or `Ctrl+`) | Scroll the history *view* |
 | `Alt+ENTER` | Decimal result; on an empty line, redo the last exact result as a decimal |
-| `F6` (`Shift+F1`) | CAS menu |
+| `F6` (`Shift+F1`) | App launcher |
 
 Store with `2->a`. **Input is case-sensitive, and variables are lowercase** —
 `a`–`z` plus `theta`, with `ans` holding the last result. `e` and `i` are
@@ -239,7 +239,7 @@ Expressions like `3+2i` or `sqrt(-4)` evaluate according to the MODE screen's
 Number row. In REAL mode a non-real result reports "Non-real result" rather
 than `NaN`; `a+bi` and `r∠θ` display the complex value in that form.
 
-## CAS (`F6` from home, or `cas`)
+## CAS (`cas`)
 
 `simplify`, `expand`, `factor`, `diff`, `integ` and `solve` are also ordinary
 functions you can call inline — `diff(x^2, x)` works without opening a menu.

@@ -58,6 +58,10 @@ The same five mean the same thing on every screen:
 | `F5` | Graph, and graph ↔ table from there |
 
 Plus `HOME` to come back here, and `ESC` to go back or cancel an edit.
+On the home screen, `F6` (`Shift+F1`) opens the app launcher.
+
+The keyboard turns Shift chords into their own key codes, which is why
+bindings in this firmware use `Alt` and `Ctrl` rather than Shift.
 
 ## Save a screenshot
 
@@ -68,10 +72,6 @@ graphs included, and the status bar shows the file's name for a moment.
 It cannot capture graphics drawn by a
 [Python script](../guide/16-micropython.md#taking-over-the-screen).
 
-`F6` is `Shift+F1` and opens the CAS menu. The keyboard turns Shift chords into
-their own key codes, which is why bindings in this firmware use `Alt` and
-`Ctrl` rather than Shift.
-
 ## Screens you reach by typing
 
 Several screens have no key of their own — type their name on the home screen:
@@ -79,6 +79,7 @@ Several screens have no key of their own — type their name on the home screen:
 | Type | Get |
 |---|---|
 | `help` or `?` | The built-in help browser |
+| `cas` | CAS menu |
 | `lists` | The list editor |
 | `stats` | Statistics |
 | `mat` | The matrix editor |
