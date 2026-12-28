@@ -161,7 +161,9 @@ bool TextEditorWidget::write_current() {
     return ok;
 }
 
-void TextEditorWidget::begin_save_as() {
+void TextEditorWidget::begin_save_as(bool empty) {
+    new_empty_ = empty;
+    exit_armed_ = false;
     prompt_.open("name=");
 }
 
@@ -184,9 +186,27 @@ void TextEditorWidget::handle_prompt_submit() {
         prompt_.set_error("Name too long");
         return;
     }
+    // F4 and the first save of an unnamed buffer must create a new file.
+    // Keep the old buffer and save target until creation succeeds.
+    auto& store = platform::storage();
+    if (cfg_.save_dir != nullptr && !store.ensure_dir(cfg_.save_dir)) {
+        prompt_.set_error("Save failed");
+        return;
+    }
+    const auto* data = reinterpret_cast<const std::uint8_t*>(buf_.text());
+    if (!store.create_file(composed, data, new_empty_ ? 0 : buf_.length())) {
+        prompt_.set_error(store.file_exists(composed) ? "Exists" : "Save failed");
+        return;
+    }
+    if (new_empty_) {
+        buf_.clear();
+        top_line_ = 0;
+        left_col_ = 0;
+    }
+    buf_.mark_clean();
     std::snprintf(path_, sizeof(path_), "%s", composed);
     prompt_.close();
-    write_current();
+    set_status("Saved");
 }
 
 void TextEditorWidget::scroll_into_view() {
@@ -252,16 +272,16 @@ EditorAction TextEditorWidget::on_key(const platform::KeyEvent& ev) {
             return EditorAction::kConsumed;
 
         case Key::kF3:
-            return EditorAction::kLoad;
-
         case Key::kF4:
-            buf_.clear();
-            path_[0] = 0;
-            top_line_ = 0;
-            left_col_ = 0;
-            exit_armed_ = false;
-            set_status("New");
-            begin_save_as();
+            if (buf_.dirty()) {
+                exit_armed_ = false;
+                set_status("F2: save first");
+                return EditorAction::kConsumed;
+            }
+            if (ev.key == Key::kF3) {
+                return EditorAction::kLoad;
+            }
+            begin_save_as(true);
             return EditorAction::kConsumed;
 
         case Key::kUp:

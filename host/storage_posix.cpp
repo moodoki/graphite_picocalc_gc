@@ -227,6 +227,14 @@ bool Storage::ensure_dir(const char* path) const {
     return ::mkdir(p.c_str(), 0755) == 0 || is_dir(p);
 }
 
+bool Storage::create_file(const char* path, const uint8_t* buf, size_t len) const {
+    if (!mounted_) {
+        return false;
+    }
+    const std::string p = real_path(path);
+    return !p.empty() && write_with_mode(p, buf, len, "wbx");
+}
+
 bool Storage::rename_file(const char* old_path, const char* new_path) const {
     if (!mounted_) {
         return false;

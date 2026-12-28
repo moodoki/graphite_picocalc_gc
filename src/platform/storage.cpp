@@ -126,6 +126,20 @@ bool Storage::ensure_dir(const char* path) const {
     return rc == FR_OK || rc == FR_EXIST;
 }
 
+bool Storage::create_file(const char* path, const uint8_t* buf, size_t len) const {
+    if (!mounted_) {
+        return false;
+    }
+    FIL f;
+    if (f_open(&f, path, FA_WRITE | FA_CREATE_NEW) != FR_OK) {
+        return false;
+    }
+    UINT written = 0;
+    const FRESULT rc = f_write(&f, buf, len, &written);
+    const FRESULT closed = f_close(&f);
+    return rc == FR_OK && written == len && closed == FR_OK;
+}
+
 bool Storage::rename_file(const char* old_path, const char* new_path) const {
     if (!mounted_ || old_path == nullptr || new_path == nullptr) {
         return false;
