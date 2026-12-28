@@ -98,7 +98,8 @@ private:
 
     void set_status(const char* msg);
     void scroll_into_view();
-    void begin_save_as();
+    bool new_empty_ = false;
+    void begin_save_as(bool empty = false);
     // Joins save_dir + "/" + name, appending file_ext when absent.
     bool compose_path(const char* name, char* out, std::size_t out_len) const;
     bool write_current();

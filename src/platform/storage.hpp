@@ -79,6 +79,9 @@ public:
     // Creates the directory if missing (no error if it exists).
     bool ensure_dir(const char* path) const;
 
+    // Exclusive create. Never replace an existing file, even an empty one.
+    bool create_file(const char* path, const uint8_t* buf, size_t len) const;
+
     // Renames or moves a file or directory (Phase 6A.7, D55). False if
     // the destination already exists or the source doesn't — never
     // clobbers.
