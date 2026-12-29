@@ -13,7 +13,7 @@ Vendored 2026-07-08 from Coyote OS commit `e86cf36d26e90e4891615991c1689b76fb2f9
 | `rp2040-psram/` | [Coyote OS](https://github.com/laingcc/Picocalc-Coyote-OS) (upstream: [polpo/rp2040-psram](https://github.com/polpo/rp2040-psram)) | `e86cf36d` | MIT (`rp2040-psram/LICENSE`, © 2023 Ian Scott) | 8 MB PSRAM driver (PIO SPI); `examples/` and Doxyfile dropped |
 | `pwm_sound/` | [Coyote OS](https://github.com/laingcc/Picocalc-Coyote-OS) | `e86cf36d` | GPL-2.0 (`LICENSE.coyote-os`) | PWM piezo buzzer driver |
 | `coyote_reference/` | [Coyote OS](https://github.com/laingcc/Picocalc-Coyote-OS) | `e86cf36d` | GPL-2.0 (`LICENSE.coyote-os`) | Reference headers only (`config.h` SD pinout, `keyboard_definition.h` scan codes) — not compiled |
-| `fatfs/` | [elm-chan.org](http://elm-chan.org/fsw/ff/) | R0.15a | BSD-style (`fatfs/LICENSE.txt`) | SD card FAT32 filesystem; `diskio.c` is the stub template — SD SPI glue implemented in `src/platform/` (task 1.5). Local edit: `ffconf.h` LFN=1, CP437 (D8) |
+| `fatfs/` | [elm-chan.org](http://elm-chan.org/fsw/ff/) | R0.15a + [R0.15b FSInfo offset](https://elm-chan.org/fsw/ff/updates.html) | BSD-style (`fatfs/LICENSE.txt`) | SD card FAT32 filesystem; `diskio.c` is the stub template — SD SPI glue implemented in `src/platform/` (task 1.5). Local edit: `ffconf.h` LFN=1, CP437 (D8) |
 | `tinyexpr/` | [codeplea/tinyexpr](https://github.com/codeplea/tinyexpr) | `4a7456e` (2025-12-12) | Zlib | C expression parser (task 2.1). Built `-DTE_POW_FROM_RIGHT` |
 
 ## Submodules
@@ -84,6 +84,7 @@ re-apply every row, or confirm the new upstream already contains it.
 |--------|------|-----|-----------|
 | `fatfs/` | `ffconf.h`: `FF_USE_LFN=1`, code page 437 | Long filenames and the glyph set the UI needs | **D8** |
 | `fatfs/` | `ffconf.h`: `FF_FS_TINY=1` | Reclaims 512 B of core-0 stack per open `FIL` (`Storage` never holds two files open at once) | **#89** (code review Task 2) |
+| `fatfs/` | `ff.c` checks the FAT when FAT32 FSInfo reports zero free clusters. If allocation succeeds, mark the count unknown. | Earlier builds left the count stale after freeing space. Trusting zero can cut a save short. | Keep this check when updating FatFs. R0.15b fixes the signature offset only. |
 | `tinyexpr/` | `factor()` rewritten in the `TE_POW_FROM_RIGHT` branch: the leading sign is scanned in `factor()` and the `^` chain is built through an insertion point, so a negation stays outside the sub-chain it introduced | `(-2)^2` returned **-4** — a parenthesised negation was hoisted out of the power, because `-2` and `(-2)` are the same node once the parentheses are gone. The insertion loop had the matching bug on the right, so `2^-3^2` built `2^((-3)^2)` = 512. Upstream [issue #52](https://github.com/codeplea/tinyexpr/issues/52) (`(-1)^0 == -1`), open 2019-2026 and **fixed upstream in [`1e2ba48`](https://github.com/codeplea/tinyexpr/commit/1e2ba481) on 2026-08-05** — after our vendored `4a7456e`, and covering both defects. Their fix is verified equivalent to ours (our 46-case corpus passes on `master`), so this row is **superseded by a re-vendor**, not by more local work | **D51** |
 
 The tinyexpr change is deliberately **iterative** rather than a recursive

@@ -194,7 +194,7 @@
 #define FSI_StrucSig		484		/* FAT32 FSI: Structure signature (DWORD) */
 #define FSI_Free_Count		488		/* FAT32 FSI: Number of free clusters (DWORD) */
 #define FSI_Nxt_Free		492		/* FAT32 FSI: Last allocated cluster (DWORD) */
-#define FSI_TrailSig		498		/* FAT32 FSI: Trailing signature (DWORD) */
+#define FSI_TrailSig		508		/* FAT32 FSI: Trailing signature (DWORD) */
 
 #define MBR_Table			446		/* MBR: Offset of partition table in the MBR */
 #define SZ_PTE				16		/* MBR: Size of a partition table entry */
@@ -1558,7 +1558,7 @@ static DWORD create_chain (	/* 0:No free cluster, 1:Internal error, 0xFFFFFFFF:D
 		if (cs < fs->n_fatent) return cs;	/* It is already followed by next cluster */
 		scl = clst;							/* Cluster to start to find */
 	}
-	if (fs->free_clst == 0) return 0;		/* No free cluster */
+	if (fs->free_clst == 0 && fs->fs_type != FS_FAT32) return 0;	/* FAT32 FSInfo may be stale */
 
 #if FF_FS_EXFAT
 	if (fs->fs_type == FS_EXFAT) {	/* On the exFAT volume */
@@ -1621,8 +1621,8 @@ static DWORD create_chain (	/* 0:No free cluster, 1:Internal error, 0xFFFFFFFF:D
 
 	if (res == FR_OK) {			/* Update allocation information if the function succeeded */
 		fs->last_clst = ncl;
-		if (fs->free_clst > 0 && fs->free_clst <= fs->n_fatent - 2) {
-			fs->free_clst--;
+		if (fs->free_clst <= fs->n_fatent - 2) {
+			fs->free_clst = fs->free_clst ? fs->free_clst - 1 : 0xFFFFFFFF;	/* Stale zero: count unknown */
 			fs->fsi_flag |= 1;
 		}
 	} else {
