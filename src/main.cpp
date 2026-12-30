@@ -961,6 +961,9 @@ int main() {
         const uint64_t drain_deadline_us = platform::uptime_us() + kDrainBudgetUs;
         for (int n = 0; n < kMaxEventsPerFrame;) {
             const platform::KeyEvent ev = platform::keyboard().poll();
+            if (platform::keyboard().poll_failed()) {
+                break;
+            }
             if (ev.key == platform::Key::kNone) {
                 if (platform::keyboard().fifo_empty() ||
                     platform::uptime_us() >= drain_deadline_us) {

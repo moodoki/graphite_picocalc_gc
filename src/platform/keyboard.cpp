@@ -147,11 +147,12 @@ KeyEvent Keyboard::poll() {
     KeyEvent none;
     const uint64_t now = time_us_64();
 
-    if (phase_ == Phase::kIdle) {
+    if (bus_idle()) {
         uint8_t const reg = kRegFifo;
         const int rc =
             i2c_write_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, &reg, 1, false, kI2cTimeoutUs);
-        if (rc < 0) {
+        if (rc != 1) {
+            phase_ = Phase::kFailed;
             return none;
         }
         phase_ = Phase::kAwaitData;
@@ -167,7 +168,11 @@ KeyEvent Keyboard::poll() {
 
     uint8_t buf[2] = {0, 0};
     const int rc = i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, buf, 2, false, kI2cTimeoutUs);
-    if (rc < 0 || (buf[0] == 0 && buf[1] == 0)) {
+    if (rc != 2) {
+        phase_ = Phase::kFailed;
+        return none;
+    }
+    if (buf[0] == 0 && buf[1] == 0) {
         fifo_empty_ = true;
         return none;
     }
