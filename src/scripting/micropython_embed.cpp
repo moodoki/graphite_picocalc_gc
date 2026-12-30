@@ -174,12 +174,18 @@ void queue_push(const platform::KeyEvent& ev) {
 
 // Drain the keyboard FIFO into the queue, noting ESC as we go.
 //
-// Loops until fifo_empty(): a kNone from poll() usually just means a read is
-// in flight, and breaking on the first one capped draining at a single event
-// per frame (hardware, 2026-07-18).
+// Stop on an empty FIFO or a transfer error. A kNone alone can mean a read
+// is in flight or a held key was suppressed. Breaking on the first one
+// capped draining at a single event per frame (hardware, 2026-07-18).
 void drain_keys() {
     for (int guard = 0; guard < 64; ++guard) {
         const platform::KeyEvent ev = platform::keyboard().poll();
+        if (ev.key == platform::Key::kNone) {
+            if (platform::keyboard().poll_failed() || platform::keyboard().fifo_empty()) {
+                return;
+            }
+            continue;
+        }
         if (ev.pressed) {
             if (ev.key == platform::Key::kHome) {
                 // D58: HOME short-circuits to the home screen from anywhere,
@@ -194,9 +200,6 @@ void drain_keys() {
                 }
                 queue_push(ev);
             }
-        }
-        if (ev.key == platform::Key::kNone && platform::keyboard().fifo_empty()) {
-            return;
         }
     }
 }

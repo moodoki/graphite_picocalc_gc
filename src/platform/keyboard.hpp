@@ -138,11 +138,14 @@ public:
     // an event with key == Key::kNone when there is nothing new.
     KeyEvent poll();
 
+    // Stop this drain on a transfer error. The next poll starts a fresh read.
+    bool poll_failed() const { return phase_ == Phase::kFailed; }
+
     // True when no register-select is in flight. Other STM32 traffic
     // (e.g. the battery register) must only run while idle — a read
     // injected between poll()'s two phases would be misinterpreted as
     // FIFO data and produce phantom key events.
-    bool bus_idle() const { return phase_ == Phase::kIdle; }
+    bool bus_idle() const { return phase_ != Phase::kAwaitData; }
 
     // True when the most recent *completed* FIFO read found no event.
     // A kNone return from poll() usually just means a read is in
@@ -159,7 +162,7 @@ public:
     static char to_char(const KeyEvent& ev) { return ev.ch; }
 
 private:
-    enum class Phase : uint8_t { kIdle, kAwaitData };
+    enum class Phase : uint8_t { kIdle, kAwaitData, kFailed };
 
     Phase phase_ = Phase::kIdle;
     uint64_t phase_deadline_us_ = 0;
